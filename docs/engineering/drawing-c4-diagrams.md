@@ -53,7 +53,7 @@ Answer with a word to accept each recommended answer, or put the scope in your f
 
 **Do I need Structurizr MCP?**
 
-No. MCP is a convenience for in-chat preview. With Docker alone, the `structurizr/structurizr` image validates, lints, and renders PNG/SVG. Without Docker you still get correct DSL and a Mermaid export.
+No. MCP is a convenience for in-chat preview. With Docker alone, the `structurizr/structurizr` image validates, lints, and renders PNG/SVG. Without Docker you still get correct DSL and a Mermaid export, never a hand-drawn substitute image.
 
 **Where did Structurizr Lite and the cloud service go?**
 
