@@ -1,0 +1,25 @@
+{
+  "name": "skills sandbox",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu-24.04",
+  "features": {
+    "ghcr.io/devcontainers/features/node:1": { "version": "lts" },
+    "ghcr.io/anthropics/devcontainer-features/claude-code:1": {},
+    // Docker-in-Docker, not the host socket: the c4 skill runs `docker run -v "$PWD:/work"`,
+    // and with the host socket "$PWD" would name a path that only exists inside this container.
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {}
+  },
+  "containerEnv": {
+    // Claude Code's whole config (settings, plugins, skills, login) lives here, never in the host ~/.claude.
+    "CLAUDE_CONFIG_DIR": "/home/vscode/.claude-sandbox",
+    "DISABLE_AUTOUPDATER": "1"
+  },
+  "remoteEnv": {
+    "ANTHROPIC_API_KEY": "${localEnv:ANTHROPIC_API_KEY}"
+  },
+  "mounts": [
+    "source=skills-sandbox-claude-config,target=/home/vscode/.claude-sandbox,type=volume"
+  ],
+  "postCreateCommand": "sudo chown vscode /home/vscode/.claude-sandbox && sudo ln -sf \"${containerWorkspaceFolder}/.devcontainer/skill-sandbox\" /usr/local/bin/skill-sandbox",
+  // 8080: `structurizr/structurizr local`, opened in the host browser.
+  "forwardPorts": [8080]
+}
