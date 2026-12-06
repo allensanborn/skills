@@ -222,7 +222,7 @@ also **required** for `generate system-landscape` (the rollup is what the genera
 from a base by tag. Two hard limits make them a poor fit for committed images:
 
 - the **base view must use manual layout**: `autolayout` on a filtered view's base is rejected;
-- **headless export writes only one of the pair**: PlantUML/Mermaid write the base and skip the
+- **headless export writes only one of the pair**: the headless text exports write the base and skip the
   filtered view, PNG/SVG write the filtered view and skip the base (verified on
   `2026.10.26-playwright`, 2026-11-18).
 
@@ -244,7 +244,7 @@ of one concern each (about 4-6 elements), **exclude** the cross-cutting external
 carry them, or **shorten** relationship labels and move the detail into prose.
 
 Only Structurizr's own renderer (the `-playwright` image's PNG/SVG export, or the local server)
-uses `autolayout`. PlantUML and Mermaid exports lay the view out themselves.
+uses `autolayout`.
 
 **Verify before trusting a view.** A misscoped `include`/`exclude` can yield an **empty** view
 (0 elements) that renders as a blank box: a silent failure. Check the per-view element and
@@ -347,26 +347,12 @@ and the [themes](https://docs.structurizr.com/server/diagrams/themes) and
   will publish commercially, tell them to check the vendor's terms. Details: the skills repo's
   `docs/architecture/README.md`.
 
-### Icons outside the Structurizr renderer (PlantUML, Mermaid)
+### Icons outside the Structurizr renderer
 
-The text exporters only emit icons whose URL starts with `http`; an **installed** theme's icons are
-`data:` URIs, so PlantUML and Mermaid silently drop them. To get icons there, load the **same theme
-by URL**. Structurizr's GitHub copy works (relative icon names resolve against it):
-
-```text
-        theme https://raw.githubusercontent.com/structurizr/structurizr/v2026.10.26/structurizr-themes/amazon-web-services-2025.07/theme.json
-```
-
-| Export | Icons with the URL theme |
-| --- | --- |
-| `-format plantuml` (Structurizr style) | **All**, on deployment and infrastructure nodes. PlantUML fetches and embeds them at render time. |
-| `-format plantuml/c4plantuml` | **None** on deployment views: the exporter writes every `Deployment_Node` with `$tags=""`, so the tag sprites never attach. |
-| `-format mermaid` | **Infrastructure nodes only**, and only with `properties { "mermaid.icons" "true" }`. Deployment nodes become subgraphs with no icon; icons stretch to node width; the SVG keeps remote `<img>` URLs (blank offline). |
-
-Costs of the URL theme: network at export/render time. The URL above is pinned to the release tag
-that matches the Docker image, so output stays reproducible; bump both together and re-run
-`evals/render/test.sh`. Prefer the installed theme + PNG/SVG export; use the URL theme only
-when PlantUML output is required. `evals/render/test.sh` asserts all of this (Docker + network).
+PlantUML and Mermaid drop an installed theme's `data:` URI icons. This skill doesn't use either to
+render images (see the rendering rule in SKILL.md), so there is nothing to work around; use the
+installed theme with Structurizr's PNG/SVG export. `evals/render/test.sh` asserts the icons embed
+(Docker).
 
 ```text
     deploymentEnvironment "Live" {
