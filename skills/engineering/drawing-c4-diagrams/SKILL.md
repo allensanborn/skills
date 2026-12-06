@@ -36,8 +36,8 @@ tool is installed.
 | Tier | Needs | You can |
 | --- | --- | --- |
 | **0: always** | nothing | author + eyeball-validate DSL, export **Mermaid** as text, tell the user to paste it into the playground at **`playground.structurizr.com`** |
-| **1: +Docker** (the practical default) | Docker | **headless** `structurizr/structurizr`: `validate` (parse check), render **PNG/SVG** (Structurizr's own layout via the official `<release>-playwright` image; the fallback is the `plantuml/c4plantuml` export, since plain `plantuml` renders grey boxes), cloud provider **icons** (AWS/Azure/GCP/OCI/K8s themes bundled in the image), `inspect` (model lint), `generate system-landscape`, `playground` (local editor). **No MCP or browser required.** |
-| **2: +MCP and/or browser** | Docker + MCP / a browser | **MCP** (`structurizr/mcp`): fast in-chat validate + Mermaid/PlantUML preview (inner loop). **`structurizr/structurizr local`**: interactive render + layout tweaks at `http://localhost:8080` (outer loop). |
+| **1: +Structurizr** (the practical default) | Docker (recommended), or a native install: Homebrew `structurizr` or Java 21 + the WAR | **headless** `structurizr`: `validate` (parse check), render **PNG/SVG** (Structurizr's own layout via the official `<release>-playwright` image; the fallback is the `plantuml/c4plantuml` export, since plain `plantuml` renders grey boxes), cloud provider **icons** (AWS/Azure/GCP/OCI/K8s themes bundled in the image; native installs reference them by URL), `inspect` (model lint), `generate system-landscape`, `playground` (local editor). **No MCP or browser required.** Native installs differ (no PNG/SVG from Homebrew, themes by URL): see the runtime reference. |
+| **2: +MCP and/or browser** | Tier 1 + MCP / a browser | **MCP** (`structurizr/mcp`): fast in-chat validate + Mermaid/PlantUML preview (inner loop). **`structurizr/structurizr local`**: interactive render + layout tweaks at `http://localhost:8080` (outer loop). |
 
 > **Naming:** Structurizr vNext consolidated Lite, the CLI, and the on-premises install into the
 > single `structurizr/structurizr` image; they are now the `local`, `export`/`validate`/…, and
@@ -54,15 +54,25 @@ image the render test (`evals/render/test.sh`) ran.
 IMG=structurizr/structurizr:2026.10.26-playwright@sha256:77dc0c529d9bdf46a19da044d6a4f430369b8d85bf9142c1cfc3ed536de262c1
 MCP_IMG=structurizr/mcp:2026.04.20@sha256:fc4ef98b7da925d62b08c71a90eb995a527fae30e2c04b39e3041f253c135539
 PLANTUML_IMG=plantuml/plantuml:1.2026.10@sha256:2cf2f097652701319e29b9e6a809e68d4ddb06fbeeb696705c097da8fa6d0507
+# Native (Java 21) route only; same release as IMG, bump together. Check the hash before first use.
+WAR_URL=https://download.structurizr.com/structurizr-2026.10.26-playwright.war
+WAR_SHA256=8b885de886fb0bc564eb6691fe3780f81c64d8040bbda2400bd3d52cc11bf9b5
 ```
 
 On first use, look for the config file `.c4-diagrams.json` at the repo root. If it is
 missing, run the **setup flow** in [references/runtime-and-mcp.md](references/runtime-and-mcp.md):
-probe for `docker` and a browser, ask the user which tier they want (offer to
-`docker pull` the images; **prefer Docker** when installing tooling), ask where diagrams
+probe for `docker`, `brew`, `java` and a browser, ask the user **how they want to get
+Structurizr** (Docker, recommended because it is pinned and does everything; Homebrew; Java 21
+plus the WAR; or nothing, Tier 0), ask where diagrams
 should live (default `docs/architecture/`), and persist their answers. On later runs,
 read the config silently; only re-prompt if it is missing or a declared tool has gone
 away (re-probe on drift).
+
+**Runtimes.** Commands in this skill are written for Docker. When the config's `runtime` is
+`brew`, replace `docker run --rm -v "$PWD:/work" -w /work "$IMG"` with `structurizr`; when it is
+`war`, with `java -jar "$WAR"`. Before the swap, read *Native installs* in
+[references/runtime-and-mcp.md](references/runtime-and-mcp.md) for what changes (themes, PNG/SVG,
+the MCP port).
 
 **Privacy:** default the MCP server to **local Docker**, not the public
 `mcp.structurizr.com`, because architecture DSL can be sensitive. The public server is opt-in.
@@ -127,12 +137,12 @@ repeat):
 - **Verify each view isn't empty.** Parsing OK ≠ view correct: a misscoped `include`/`exclude`
   renders **0 elements**. Check the per-view element/relationship counts (from the exported
   `workspace.json`) before moving on.
-- If Docker is present, run **`structurizr inspect`** for the model-completeness lint (missing
+- If Structurizr is installed, run **`structurizr inspect`** for the model-completeness lint (missing
   descriptions/technology, orphans, elements on no view, empty views). It needs no server; see
   [references/diagram-review-checklist.md](references/diagram-review-checklist.md) (*Inspections*).
 
 See [references/runtime-and-mcp.md](references/runtime-and-mcp.md) for exact tool names and
-fallbacks. If Docker is present but MCP is not connected, use `validate` on the pinned image as
+fallbacks. If Structurizr is installed but MCP is not connected, use `validate` (here on the pinned image) as
 the inner loop: it is the purpose-built parse check and writes no files. Give the user this command
 too, with the real `IMG` line filled in:
 
@@ -142,13 +152,13 @@ docker run --rm -v "$PWD:/work" -w /work "$IMG" validate -workspace workspace.ds
 ```
 
 A failed `export` (parser exception / non-zero exit) is the same signal when you were
-exporting anyway. At Tier 0 (no Docker), validate by careful reading and give the user the DSL
+exporting anyway. At Tier 0 (no Structurizr), validate by careful reading and give the user the DSL
 plus a Mermaid export to paste into `playground.structurizr.com`.
 
 ## 4. RENDER: the outer loop (optional)
 
 When the user wants the real, polished C4 render or to nudge layout, start
-**`structurizr/structurizr local`** (Docker, mounts the diagram dir, serves `http://localhost:8080`) per
+**`structurizr local`** (Docker or native, on the diagram dir, serves `http://localhost:8080`) per
 [references/runtime-and-mcp.md](references/runtime-and-mcp.md). Layout tweaks auto-save
 back to disk. Skip this entirely at Tier 0/1.
 

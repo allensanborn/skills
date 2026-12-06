@@ -27,10 +27,10 @@ Nothing is required: the skill degrades by **capability tier**.
 | Tier | Needs | You get |
 | --- | --- | --- |
 | 0 | nothing | DSL plus a Mermaid export to paste into `playground.structurizr.com` |
-| 1 | Docker | Headless validate, model lint (`inspect`), PNG/SVG render, cloud icon themes |
-| 2 | Docker plus MCP or a browser | In-chat preview through Structurizr MCP, interactive layout at `localhost:8080` |
+| 1 | Structurizr: Docker (recommended), Homebrew, or Java 21 | Headless validate, model lint (`inspect`), PNG/SVG render, cloud icon themes |
+| 2 | Tier 1 plus MCP or a browser | In-chat preview through Structurizr MCP, interactive layout at `localhost:8080` |
 
-On first use it asks which tier you want and where diagrams live, then writes `.c4-diagrams.json` at the repo root so later runs don't ask again. Diagrams go to `docs/architecture/workspace.dsl` and `docs/architecture/exports/` unless you choose otherwise.
+On first use it asks how you want to get Structurizr (the Docker image, the Homebrew formula, or the Java download) and where diagrams live, then writes `.c4-diagrams.json` at the repo root so later runs don't ask again. Diagrams go to `docs/architecture/workspace.dsl` and `docs/architecture/exports/` unless you choose otherwise.
 
 ## The grill
 
@@ -53,7 +53,11 @@ Answer with a word to accept each recommended answer, or put the scope in your f
 
 **Do I need Structurizr MCP?**
 
-No. MCP is a convenience for in-chat preview. With Docker alone, the headless `structurizr/structurizr` image validates, lints, and renders PNG/SVG. Without Docker you still get correct DSL and a Mermaid export.
+No. MCP is a convenience for in-chat preview. With Structurizr alone, the headless tool validates, lints, and renders PNG/SVG. Without any Structurizr install you still get correct DSL and a Mermaid export.
+
+**Do I need Docker?**
+
+No, but it's the recommended route: the image is pinned to the release the skill was tested against and has PNG/SVG export and the cloud icon themes built in. The Homebrew formula (macOS and Linux) and the Java 21 download run the same commands without Docker. Homebrew can't export PNG/SVG, so images come from PlantUML instead, and neither native route bundles the icon themes, so the skill references them by URL, which needs network.
 
 **Where did Structurizr Lite and the cloud service go?**
 
