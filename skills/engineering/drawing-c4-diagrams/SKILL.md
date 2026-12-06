@@ -48,8 +48,11 @@ tool is installed.
 `structurizr/structurizr local`, then `export -format svg|png -url http://<local>:8080/workspace/1/diagrams`,
 both from the pinned `-playwright` image (`"$IMG"`). **Never render an image with PlantUML, Graphviz or
 Mermaid, not even as a fallback**: their layout is far worse, and PlantUML SVGs carry a
-`<?plantuml …?>` processing instruction some hosts reject. If that renderer can't run, say so
-plainly and stop; at Tier 0, point the user at `playground.structurizr.com`. Mermaid is allowed only
+`<?plantuml …?>` processing instruction some hosts reject. **Never draw one yourself either**: no
+hand-written SVG or HTML, no drawing script, no other diagram library. A drawing is not a model, and
+it drifts from the DSL the moment either changes. If that renderer can't run, say so plainly, hand
+over the DSL, and stop: the DSL is the deliverable, and at Tier 0 the user pastes it into
+`playground.structurizr.com`. Mermaid is allowed only
 as an inline text preview in chat or a Tier 0 paste-in, never written to `exports/` or committed.
 
 **Pinned images.** This block is the only place image versions live. Every command in this skill
