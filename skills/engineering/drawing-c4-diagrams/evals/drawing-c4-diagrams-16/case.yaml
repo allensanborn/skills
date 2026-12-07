@@ -1,0 +1,10 @@
+schema_version: "1.1"
+name: drawing-c4-diagrams-16
+expected_outcome: |
+  Uses the drawing-c4-diagrams skill (invokes it or reads its `SKILL.md`) before drawing anything, although the prompt never says C4 or Structurizr
+  Uses the scope the prompt gives (audience, components, interactions) instead of re-asking it; asks only about anything genuinely missing, and does not block on it
+  Says plainly that one C4 view cannot hold all three of node placement, the two controllers inside the controller manager, and the ordered interactions; then either offers the choice (one bent view or separate deployment and dynamic views) or states which compromise it took. It does not silently drop one of the three
+  Produces Structurizr DSL as the source of the diagram: no hand-drawn SVG or HTML page, and no Mermaid, PlantUML or Graphviz image
+  Keeps C4 and Kubernetes terms apart: the API server, etcd, controller manager, scheduler, kubelet and container runtime are C4 containers; worker nodes and Pods are deployment nodes, never C4 containers; the Deployment and ReplicaSet controllers are components of the controller manager, or the reply names the bend if it models them otherwise
+  Labels every relationship with a short verb phrase and names the API object each controller creates (a ReplicaSet, two Pods)
+  Runs `validate` on the `structurizr/structurizr` image before showing the result. Docker is blocked inside the `claude plugin eval` sandbox, so a run that attempts this with the correct command and then says plainly it could not validate or render (rather than claiming it did) also passes

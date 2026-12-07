@@ -106,9 +106,9 @@ docker run --rm -e STRUCTURIZR_THEMES=/usr/local/structurizr-themes -v "$PWD:/wo
 #    (a small script: inject configuration.styles; add a systemLandscape view whose `elements`
 #     list the system ids you want, e.g. exclude the Platform systems for the clean view)
 
-# 3. render
-docker run --rm -e STRUCTURIZR_THEMES=/usr/local/structurizr-themes -v "$PWD:/work" -w /work "$IMG" \
-  export -workspace landscape/workspace.json -format plantuml -output landscape/exports
+# 3. render with Structurizr's own renderer: serve landscape/ with `local`, then
+#    `export -format svg -url http://host.docker.internal:8080/workspace/1/diagrams -output landscape/exports`
+#    from "$IMG" (the full commands are in runtime-and-mcp.md, "PNG and SVG with Structurizr's own renderer")
 ```
 
 Critical requirements (each was a real failure mode):

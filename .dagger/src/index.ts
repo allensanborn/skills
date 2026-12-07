@@ -13,7 +13,7 @@
  */
 import { dag, Container, Directory, object, func } from "@dagger.io/dagger"
 
-// Image versions live once, in SKILL.md ("Pinned images") and test.sh (MERMAID_IMG); read them from
+// Image versions live once, in SKILL.md ("Pinned images"); read them from
 // the source so a Renovate bump changes one line.
 const SKILL = "skills/engineering/drawing-c4-diagrams"
 async function pin(source: Directory, file: string, name: string): Promise<string> {
@@ -116,20 +116,15 @@ export class Skills {
   }
 
   /**
-   * drawing-c4-diagrams: render the AWS fixture through every export path, then run test.sh --check
+   * drawing-c4-diagrams: render the AWS fixture through Structurizr's SVG export, then run test.sh --check
    */
   @func()
   async renderTest(source: Directory): Promise<string> {
     const STRUCTURIZR = await pin(source, `${SKILL}/SKILL.md`, "IMG")
-    const PLANTUML = await pin(source, `${SKILL}/SKILL.md`, "PLANTUML_IMG")
-    const MERMAID = await pin(source, `${RENDER}/test.sh`, "MERMAID_IMG")
-    const tag = STRUCTURIZR.split(":")[1].split(/[-@]/)[0]
-    const THEME_URL = `https://raw.githubusercontent.com/structurizr/structurizr/v${tag}/structurizr-themes/amazon-web-services-2025.07/theme.json`
     const fixture = await source.file(`${RENDER}/aws-deployment.dsl`).contents()
     const work = dag
       .directory()
       .withNewFile("installed.dsl", fixture)
-      .withNewFile("url.dsl", fixture.replace("theme amazon-web-services-2025.07", `theme ${THEME_URL}`))
 
     let structurizr: Container = dag
       .container()
@@ -137,36 +132,10 @@ export class Skills {
       .withEnvVariable("STRUCTURIZR_THEMES", "/usr/local/structurizr-themes")
       .withDirectory("/work", work)
       .withWorkdir("/work")
-    for (const [dsl, format, out] of [
-      ["installed.dsl", "svg", "installed/svg"],
-      ["installed.dsl", "plantuml", "installed/plantuml"],
-      ["installed.dsl", "mermaid", "installed/mermaid"],
-      ["url.dsl", "plantuml", "url/plantuml"],
-      ["url.dsl", "plantuml/c4plantuml", "url/c4plantuml"],
-      ["url.dsl", "mermaid", "url/mermaid"],
-    ]) {
-      structurizr = structurizr.withExec(["export", "-workspace", dsl, "-format", format, "-output", out], {
-        useEntrypoint: true,
-      })
-    }
-    let rendered = structurizr.directory("/work")
-
-    rendered = dag
-      .container()
-      .from(PLANTUML)
-      .withDirectory("/data", rendered, { owner: "appuser" })
-      .withExec(["-tsvg", "url/plantuml/structurizr-Deployment.puml"], { useEntrypoint: true })
-      .directory("/data")
-
-    rendered = dag
-      .container()
-      .from(MERMAID)
-      .withDirectory("/data", rendered, { owner: "mermaidcli" })
-      .withExec(
-        ["-i", "url/mermaid/structurizr-Deployment.mmd", "-o", "url/mermaid/structurizr-Deployment.svg"],
-        { useEntrypoint: true },
-      )
-      .directory("/data")
+    structurizr = structurizr.withExec(["export", "-workspace", "installed.dsl", "-format", "svg", "-output", "installed/svg"], {
+      useEntrypoint: true,
+    })
+    const rendered = structurizr.directory("/work")
 
     return dag
       .container()
