@@ -53,7 +53,7 @@ workspace "drawing-c4-diagrams" "The skill's toolchain, its render paths, and ho
                     containerInstance toolchain.exports
                 }
                 deploymentNode "OrbStack" "" "Docker" {
-                    deploymentNode "structurizr/structurizr:2026.10.26-playwright" "" "Docker container" {
+                    deploymentNode "structurizr/structurizr (-playwright)" "" "Docker container" {
                         containerInstance toolchain.cli
                         containerInstance toolchain.themes
                     }
