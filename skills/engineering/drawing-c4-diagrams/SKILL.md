@@ -44,9 +44,10 @@ tool is installed.
 > `server` subcommands. The **cloud service is end-of-life with no replacement**; never point a
 > user at it. See [references/runtime-and-mcp.md](references/runtime-and-mcp.md) for the full map.
 
-**Rendering rule (never skip).** Every PNG and SVG comes from Structurizr's own renderer: start
-`structurizr/structurizr local`, then `export -format svg|png -url http://<local>:8080/workspace/1/diagrams`,
-both from the pinned `-playwright` image (`"$IMG"`). **Never render an image with PlantUML, Graphviz or
+**Rendering rule (never skip).** Every PNG and SVG comes from Structurizr's own renderer on the pinned
+`-playwright` image (`"$IMG"`): `export -format svg|png -workspace workspace.dsl` by default, or, when
+the user saved a manual layout in `local` or needs `perspectives`, start `structurizr/structurizr local`
+and `export -format svg|png -url http://<local>:8080/workspace/1/diagrams`. **Never render an image with PlantUML, Graphviz or
 Mermaid, not even as a fallback**: their layout is far worse, and PlantUML SVGs carry a
 `<?plantuml …?>` processing instruction some hosts reject. **Never draw one yourself either**: no
 hand-written SVG or HTML, no drawing script, no other diagram library. A drawing is not a model, and
@@ -193,7 +194,7 @@ config), skip it. The **render-and-look pass (pass 1) is not**: always render an
 export, even when the grill is skipped. Both default on.
 
 Finally, export the finished views into `<configured-dir>/exports/` and tell the user where
-they are: PNG/SVG from Structurizr's own renderer (`local`, then `export -url` from `"$IMG"`; the default
+they are: PNG/SVG from Structurizr's own renderer (`export -workspace`, or `local` then `export -url`, from `"$IMG"`; the default
 image tag can't do it; recipe in [references/runtime-and-mcp.md](references/runtime-and-mcp.md)). Render **PNG to look at and
 measure** (you can view a PNG, not an SVG), but **commit SVG**: about 10x smaller, it renders on
 GitHub, stays sharp when zoomed, and keeps installed-theme icons embedded. Commit PNG instead only
