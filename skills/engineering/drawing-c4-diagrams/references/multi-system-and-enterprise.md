@@ -105,10 +105,12 @@ docker run --rm -e STRUCTURIZR_THEMES=/usr/local/structurizr-themes -v "$PWD:/wo
 # 2. the generated workspace has MODEL ONLY (no views, no styles); post-process to add them
 #    (a small script: inject configuration.styles; add a systemLandscape view whose `elements`
 #     list the system ids you want, e.g. exclude the Platform systems for the clean view)
+#    and save the result as landscape/workspace.json (the name `local` loads; keep _generated.json as input)
 
-# 3. render with Structurizr's own renderer: serve landscape/ with `local`, then
-#    `export -format svg -url http://host.docker.internal:8080/workspace/1/diagrams -output landscape/exports`
-#    from "$IMG" (the full commands are in runtime-and-mcp.md, "PNG and SVG with Structurizr's own renderer")
+# 3. render with Structurizr's own renderer
+docker run --rm --ipc=host -e STRUCTURIZR_THEMES=/usr/local/structurizr-themes -v "$PWD:/work" -w /work "$IMG" \
+  export -workspace landscape/workspace.json -format svg -output landscape/exports
+#    (or serve landscape/ with `local` for manual layout; runtime-and-mcp.md, "PNG and SVG with Structurizr's own renderer")
 ```
 
 Critical requirements (each was a real failure mode):
