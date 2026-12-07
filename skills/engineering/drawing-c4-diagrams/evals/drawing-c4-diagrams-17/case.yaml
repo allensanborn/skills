@@ -1,5 +1,5 @@
 schema_version: "1.1"
-name: drawing-c4-diagrams-16
+name: drawing-c4-diagrams-17
 expected_outcome: |
   Offers a choice of how to get Structurizr that includes a non-Docker route (Homebrew `structurizr`, or Java 21 plus the WAR) and respects the stated preference against Docker, instead of insisting on Docker or dropping to Tier 0
   States what the chosen native route can't do: Homebrew has no PNG/SVG export (PlantUML or the playwright WAR instead) and no bundled icon themes (reference themes by URL)
