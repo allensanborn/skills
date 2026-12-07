@@ -19,7 +19,8 @@
   "mounts": [
     "source=skills-sandbox-claude-config,target=/home/vscode/.claude-sandbox,type=volume"
   ],
-  "postCreateCommand": "sudo chown vscode /home/vscode/.claude-sandbox && sudo ln -sf \"${containerWorkspaceFolder}/.devcontainer/skill-sandbox\" /usr/local/bin/skill-sandbox",
+  // bubblewrap + socat: Claude Code's Linux sandbox; `claude plugin eval` refuses Bash without it.
+  "postCreateCommand": "sudo apt-get update -qq && sudo apt-get install -y -qq bubblewrap socat && sudo chown vscode /home/vscode/.claude-sandbox && sudo ln -sf \"${containerWorkspaceFolder}/.devcontainer/skill-sandbox\" /usr/local/bin/skill-sandbox",
   // 8080: `structurizr/structurizr local`, opened in the host browser.
   "forwardPorts": [8080]
 }

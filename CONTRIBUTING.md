@@ -134,6 +134,10 @@ devcontainer up --workspace-folder .scratch/wt-test
 devcontainer exec --workspace-folder .scratch/wt-test skill-sandbox <skill>
 ```
 
+`claude plugin eval` runs in the container too (the image carries bubblewrap and socat, the sandbox
+it needs to grant Bash). Through `devcontainer exec` there is no terminal for its first-run trust
+prompt, so pass `--trust-plugin` for this repo's own skills.
+
 ## Image bumps (Renovate)
 
 Each Docker image the skill runs is defined once, as an `*_IMG=image:tag@sha256:digest` line: two in `SKILL.md` ("Pinned images"). Everything else, including the Dagger module, reads those lines, and `ci/check.sh` fails on a version anywhere else. [Renovate](https://docs.renovatebot.com) watches only those lines (`renovate.json`); Dependabot keeps actions and npm. A bump PR arrives a week after an upstream release and is merged once `render-test` passes; add a patch changeset to it, since it changes what the skill runs.
