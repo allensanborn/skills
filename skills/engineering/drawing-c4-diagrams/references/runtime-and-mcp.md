@@ -125,6 +125,9 @@ What changes:
   PNG/SVG is not supported in this build"). The first export downloads Chromium; if it reports
   "Host system is missing dependencies", `npx playwright install-deps chromium` (root) installs
   them on Linux. Otherwise use the PlantUML fallback below.
+- **Windows:** use the WAR (there is no Homebrew; winget and Chocolatey have no package). With
+  Java 21 it validates, inspects, and exports PNG/SVG with no extra installs: the first export
+  downloads Chromium itself. Run the commands from Git Bash or PowerShell alike.
 - **Download check (WAR):** `curl -fLO "$WAR_URL"`, then compare `sha256sum` (`shasum -a 256` on
   macOS) with `$WAR_SHA256`; stop if they differ.
 - **MCP:** Homebrew's `structurizr-mcp` listens on **8080** by default, the same port as
