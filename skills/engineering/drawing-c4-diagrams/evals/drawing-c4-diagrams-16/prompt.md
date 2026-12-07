@@ -10,6 +10,7 @@ Draw a Kubernetes architecture diagram for a software engineer who understands c
 Place kubectl outside the cluster. Inside the cluster, show the control plane and two worker nodes. In the control plane, include the API server, etcd, controller manager, and scheduler. On each worker, show a kubelet, a container runtime, and a Pod containing one application container.
 
 Show these interactions:
+
 - kubectl submits the Deployment to the API server. The API server reads and writes cluster state in etcd.
 - Within the controller manager, the Deployment controller watches Deployments and creates a ReplicaSet. The ReplicaSet controller watches ReplicaSets and creates two Pod objects. Both controllers watch and write through the API server.
 - The scheduler watches the API server for unassigned Pods and records a node assignment for each Pod through the API server.
