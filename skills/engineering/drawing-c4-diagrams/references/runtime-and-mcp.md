@@ -77,8 +77,8 @@ Run when `.c4-diagrams.json` is absent (or a declared tool has gone missing):
      export (so no committed images: the user can view and export from the `local` page in a
      browser, or add the WAR or Docker for headless images) and no bundled themes.
    - **Java 21 + WAR** (any OS, including Windows without Docker): download `$WAR_URL` and check
-     `$WAR_SHA256`. Validate and inspect; images still need Docker (see Native installs). No
-     bundled themes.
+     `$WAR_SHA256`. Validates, inspects and renders PNG/SVG (the first export downloads Chromium;
+     Linux may need its system libraries). No bundled themes.
    - **Nothing for now**: Tier 0.
    Don't offer the old `structurizr-cli` Homebrew or Scoop packages: they are the frozen CLI.
    There is no winget, Chocolatey, SDKMAN or apt package for the current tool.
@@ -122,15 +122,18 @@ What changes:
   release tag matching the install, e.g.
   `theme https://raw.githubusercontent.com/structurizr/structurizr/v2026.10.26/structurizr-themes/amazon-web-services-2025.07/theme.json`.
   Needs network at render time; the icons still end up inlined in Structurizr's SVG.
-- **PNG/SVG: use Docker.** The rendering rule needs `local` plus `export -url`, and run natively
-  that pair is not verified: the WAR's `local` did not serve the workspace from the working directory
-  (exports came out as `Diagram1`/`Diagram2` with no icons). Homebrew and the plain WAR can't
-  export images at all ("Exporting to PNG/SVG is not supported in this build"). So on `brew` or
-  `war`, validate and inspect natively, and for committed images either run the Docker steps or say
-  there is no image path here and hand over the DSL; the user can still view the diagram in the
-  `local` page.
+- **PNG/SVG:** only the `-playwright` WAR, with the default path of the rendering rule:
+  `java -jar "$WAR" export -workspace workspace.dsl -format svg|png -output exports`. The first
+  export downloads Chromium; on Linux, if it reports "Host system is missing dependencies",
+  `npx playwright install-deps chromium` (as root) installs them. Homebrew and the plain WAR can't
+  export images ("Exporting to PNG/SVG is not supported in this build"): on `brew`, validate and
+  inspect natively, and for committed images add the WAR or Docker, or say there is no image path
+  and hand over the DSL. The `local` plus `export -url` path is Docker-only for now: run natively,
+  the WAR's `local` did not serve the working directory's workspace (exports came out as
+  `Diagram1`/`Diagram2` with no icons), so a saved manual layout needs Docker.
 - **Windows:** use the WAR (there is no Homebrew; winget and Chocolatey have no package). With
-  Java 21 it validates and inspects with no extra installs. Images: as above.
+  Java 21 it validates, inspects, and exports PNG/SVG with no extra installs: the first export
+  downloads Chromium itself.
 - **Download check (WAR):** `curl -fLO "$WAR_URL"`, then compare `sha256sum` (`shasum -a 256` on
   macOS) with `$WAR_SHA256`; stop if they differ.
 - **MCP:** Homebrew's `structurizr-mcp` listens on **8080** by default, the same port as

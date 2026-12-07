@@ -57,7 +57,7 @@ No. MCP is a convenience for in-chat preview. With Structurizr alone, the headle
 
 **Do I need Docker?**
 
-No, but it's the recommended route: the image is pinned to the release the skill was tested against and has PNG/SVG export and the cloud icon themes built in. The Homebrew formula (macOS and Linux) and the Java 21 download run the same commands without Docker. Images still come only from Structurizr's own renderer through Docker; without it you get validated DSL and can view the diagram in the local page. Neither native route bundles the icon themes, so the skill references them by URL, which needs network.
+No, but it's the recommended route: the image is pinned to the release the skill was tested against and has PNG/SVG export and the cloud icon themes built in. The Homebrew formula (macOS and Linux) and the Java 21 download run the same commands without Docker. Images still come only from Structurizr's own renderer: the Java download renders them, Homebrew can't (you get validated DSL and can view the diagram in the local page). Neither native route bundles the icon themes, so the skill references them by URL, which needs network.
 
 **Where did Structurizr Lite and the cloud service go?**
 

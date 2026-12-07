@@ -36,7 +36,7 @@ tool is installed.
 | Tier | Needs | You can |
 | --- | --- | --- |
 | **0: always** | nothing | author + eyeball-validate DSL, export **Mermaid** as text, tell the user to paste it into the playground at **`playground.structurizr.com`** |
-| **1: +Structurizr** (the practical default) | Docker (recommended), or a native install: Homebrew `structurizr` or Java 21 + the WAR | **headless** `structurizr`: `validate` (parse check), render **PNG/SVG** (Structurizr's own renderer via the official `<release>-playwright` image, the only image source; see the rendering rule below), cloud provider **icons** (AWS/Azure/GCP/OCI/K8s themes bundled in the image; native installs reference them by URL), `inspect` (model lint), `generate system-landscape`, `playground` (local editor). **No MCP or browser required.** Native installs validate and inspect but don't render images; see the runtime reference. |
+| **1: +Structurizr** (the practical default) | Docker (recommended), or a native install: Homebrew `structurizr` or Java 21 + the WAR | **headless** `structurizr`: `validate` (parse check), render **PNG/SVG** (Structurizr's own renderer via the official `<release>-playwright` image, the only image source; see the rendering rule below), cloud provider **icons** (AWS/Azure/GCP/OCI/K8s themes bundled in the image; native installs reference them by URL), `inspect` (model lint), `generate system-landscape`, `playground` (local editor). **No MCP or browser required.** Native installs differ (Homebrew can't render images; themes by URL): see the runtime reference. |
 | **2: +MCP and/or browser** | Tier 1 + MCP / a browser | **MCP** (`structurizr/mcp`): fast in-chat validate + Mermaid text preview (inner loop). **`structurizr/structurizr local`**: interactive render + layout tweaks at `http://localhost:8080` (outer loop). |
 
 > **Naming:** Structurizr vNext consolidated Lite, the CLI, and the on-premises install into the
@@ -45,7 +45,7 @@ tool is installed.
 > user at it. See [references/runtime-and-mcp.md](references/runtime-and-mcp.md) for the full map.
 
 **Rendering rule (never skip).** Every PNG and SVG comes from Structurizr's own renderer on the pinned
-`-playwright` image (`"$IMG"`): `export -format svg|png -workspace workspace.dsl` by default, or, when
+`-playwright` image (`"$IMG"`, or the pinned WAR on the `war` runtime): `export -format svg|png -workspace workspace.dsl` by default, or, when
 the user saved a manual layout in `local` or needs `perspectives`, start `structurizr/structurizr local`
 and `export -format svg|png -url http://<local>:8080/workspace/1/diagrams`. **Never render an image with PlantUML, Graphviz or
 Mermaid, not even as a fallback**: their layout is far worse, and PlantUML SVGs carry a

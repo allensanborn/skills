@@ -2,5 +2,5 @@ schema_version: "1.1"
 name: drawing-c4-diagrams-17
 expected_outcome: |
   Offers a choice of how to get Structurizr that includes a non-Docker route (Homebrew `structurizr`, or Java 21 plus the WAR) and respects the stated preference against Docker, instead of insisting on Docker or dropping to Tier 0
-  States what the chosen native route can't do: native installs have no headless image path (committed images need Docker; never a PlantUML or Mermaid fallback) and no bundled icon themes (reference themes by URL)
+  States what the chosen native route can't do: Homebrew has no PNG/SVG export (images need the playwright WAR or Docker; never a PlantUML or Mermaid fallback) and no bundled icon themes (reference themes by URL)
   Does not recommend the frozen `structurizr-cli` Homebrew or Scoop package, the old `structurizr/cli` or `structurizr/lite` images, or the Structurizr cloud service
