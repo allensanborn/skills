@@ -126,7 +126,7 @@ Then, after every DSL edit, call the fully-qualified tools:
 Render the real diagrams and let the user adjust layout:
 
 ```bash
-docker run -it --rm -p 8080:8080 \
+docker run -it --rm -p 127.0.0.1:8080:8080 \
   -e STRUCTURIZR_THEMES=/usr/local/structurizr-themes \
   -v "$(pwd)/docs/architecture:/usr/local/structurizr" \
   "$IMG" local
@@ -219,8 +219,9 @@ Notes:
 
 ### PNG and SVG with Structurizr's own renderer
 
-`export -format png|svg -url …` runs Structurizr's own renderer (the same Dagre layout as `local`) in headless
-Chromium via Playwright, against a running `local`. **The default `structurizr/structurizr` tags cannot do it**: they accept the
+`export -format png|svg` runs Structurizr's own renderer (the same Dagre layout as `local`) in headless
+Chromium via Playwright, either straight from the DSL (`-workspace`, the default) or against a running
+`local` (`-url`, for a saved manual layout or `perspectives`). **The default `structurizr/structurizr` tags cannot do it**: they accept the
 flag, then fail with *"Exporting to PNG/SVG is not supported in this build"*. Since 2026.04.19
 Structurizr publishes an official **`<release>-playwright`** tag (Microsoft's Playwright Java base +
 the same war + the bundled themes) that can. Pin the release:
@@ -228,17 +229,29 @@ the same war + the bundled themes) that can. Pin the release:
 ```bash
 IMG=…   # the IMG line from SKILL.md, Pinned images
 cd docs/architecture
-# serve the workspace; wait until the page answers
-docker run -d --rm --name c4-local -p 8080:8080 -e STRUCTURIZR_THEMES=/usr/local/structurizr-themes \
-  -v "$PWD:/usr/local/structurizr" "$IMG" local
-until curl -fs http://localhost:8080 >/dev/null; do sleep 2; done
-# export from the running page (host.docker.internal is Docker Desktop; on Linux add
-# --add-host=host.docker.internal:host-gateway)
 run() { docker run --rm --ipc=host -e STRUCTURIZR_THEMES=/usr/local/structurizr-themes \
           -v "$PWD:/work" -w /work "$IMG" "$@"; }
-run export -format png -url http://host.docker.internal:8080/workspace/1/diagrams -output exports   # to look at and measure
-run export -format svg -url http://host.docker.internal:8080/workspace/1/diagrams -output exports   # to commit
-docker stop c4-local
+run export -workspace workspace.dsl -format png -output exports   # to look at and measure
+run export -workspace workspace.dsl -format svg -output exports   # to commit
+```
+
+With a saved manual layout or `perspectives`, export from a running `local` instead. The server
+listens on localhost only (architecture can be sensitive), gets a name of its own so a leftover
+server can't answer for it, and the wait gives up after two minutes:
+
+```bash
+name=c4-local-$$
+docker run -d --rm --name "$name" -p 127.0.0.1:8080:8080 -e STRUCTURIZR_THEMES=/usr/local/structurizr-themes \
+  -v "$PWD:/usr/local/structurizr" "$IMG" local || { echo "local did not start (port 8080 busy?)"; exit 1; }
+for i in $(seq 60); do
+  curl -fs http://localhost:8080 >/dev/null && break
+  [ -n "$(docker ps -q -f name="^$name$")" ] || { docker logs "$name"; echo "local exited"; exit 1; }
+  sleep 2
+done
+curl -fs http://localhost:8080 >/dev/null || { docker stop "$name"; echo "local not ready after 120s"; exit 1; }
+# host.docker.internal is Docker Desktop; on Linux add --add-host=host.docker.internal:host-gateway
+run export -format svg -url http://host.docker.internal:8080/workspace/1/diagrams -output exports
+docker stop "$name"
 ```
 
 Commit the SVGs (and not the PNGs) unless the diagrams go somewhere SVG won't display, such as
@@ -265,9 +278,10 @@ Gotchas (all hit for real):
 
 ## Image source: Structurizr's own renderer only
 
-There is one path to an image: `structurizr/structurizr local`, exported with `export -url` from the
-pinned `-playwright` image, or the browser at `http://localhost:8080` for interactive tweaks. It
-uses Structurizr's Dagre layout plus any saved manual layout, and it is the **only** way
+There is one renderer for images: Structurizr's own, on the pinned `-playwright` image, reached by
+`export -workspace` (default), by `local` plus `export -url`, or by the browser at
+`http://localhost:8080` for interactive tweaks. The `local` route uses Structurizr's Dagre layout plus
+any saved manual layout, and it is the **only** way
 `perspectives` appear (PNG/SVG shows `filtered` views but drops their base). Cost: hand-tuned layout
 can drift. **vNext rebuilt this**: Dagre was upgraded and properly integrated into the renderer
 (notably better at routing arrows and their labels around elements), and **server-side Graphviz
@@ -295,5 +309,5 @@ With Docker, the same playground runs **locally**: worth offering when the DSL i
 you'd rather it never left the machine:
 
 ```bash
-docker run -it --rm -p 8080:8080 "$IMG" playground
+docker run -it --rm -p 127.0.0.1:8080:8080 "$IMG" playground
 ```
