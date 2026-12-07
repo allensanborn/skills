@@ -120,8 +120,19 @@ repo show up live), then starts `claude` in a fresh empty directory under `/tmp`
 `SANDBOX_DIR` to reuse one. The config lives in the `skills-sandbox-claude-config` volume, so run
 `/login` once, or export `ANTHROPIC_API_KEY` on the host before starting the container. Claude
 Code's built-in skills and commands are still present; those can't be turned off. Port 8080 is
-forwarded for `structurizr/structurizr local`. Open the dev container from the main checkout,
-not a `git worktree`: a worktree's `.git` points at a host path, so git doesn't work inside it.
+forwarded for `structurizr/structurizr local`.
+
+To test a skill on another branch, open the container on a worktree of that branch with the dev
+container merged in (the merge stays local; don't push it). The login volume is shared, so one
+`/login` covers every worktree. Git doesn't work inside a worktree's container, because its `.git`
+points at a host path; commit from the host.
+
+```bash
+git worktree add --detach .scratch/wt-test origin/<branch>
+git -C .scratch/wt-test merge --no-edit origin/devcontainer
+devcontainer up --workspace-folder .scratch/wt-test
+devcontainer exec --workspace-folder .scratch/wt-test skill-sandbox <skill>
+```
 
 ## Image bumps (Renovate)
 
