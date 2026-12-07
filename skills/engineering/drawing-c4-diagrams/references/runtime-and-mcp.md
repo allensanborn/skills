@@ -111,6 +111,11 @@ Same subcommands and flags as the image; call `structurizr <cmd>` (Homebrew) or
 `java -jar "$WAR" <cmd>` (WAR) in the diagram dir instead of `docker run ... "$IMG" <cmd>`.
 What changes:
 
+- **Version drift (Homebrew):** the formula is community-maintained and upgrades on its own
+  schedule. On setup and on each re-probe, run `structurizr version` and compare the
+  `structurizr: <release>` line with the release in `$IMG` (the tag before `-playwright`). If
+  they differ, tell the user once that this skill was tested on the pinned release, and keep
+  going; theme URLs use the installed release, not the pin.
 - **Themes are not bundled**, so `theme amazon-web-services-2025.07` fails ("Theme ... does not
   exist") and `STRUCTURIZR_THEMES` has nothing to point at. Reference the theme by URL at the
   release tag matching the install, e.g.
