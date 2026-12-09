@@ -20,7 +20,7 @@ render() {
   mkdir -p "$WORK"
   cp "$HERE/aws-deployment.dsl" "$WORK/installed.dsl"
   dockerq() { docker run --rm --ipc=host -v "$WORK:/work" -w /work "$@" >"$WORK/last.log" 2>&1 || { cat "$WORK/last.log"; exit 1; }; }
-  # As the caller, so the mermaid step (also the caller) can write into these output dirs on Linux.
+  # As the caller, so on Linux the output stays owned by you and can be cleaned up without sudo.
   structurizr() { dockerq -u "$(id -u):$(id -g)" -e HOME=/tmp -e STRUCTURIZR_THEMES=/usr/local/structurizr-themes "$STRUCTURIZR" "$@"; }
 
   echo "== rendering"
