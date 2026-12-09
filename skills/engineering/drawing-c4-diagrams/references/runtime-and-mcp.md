@@ -46,29 +46,42 @@ because Docker is there.
 >
 > Everything is now one Spring Boot app with embedded Tomcat (Java 21), so the `.war` is
 > interchangeable with the image: `java -jar structurizr.war <subcommand>` takes the same
-> subcommands. Useful when the user can't run Docker but does have a JVM.
+> subcommands. Useful when the user can't run Docker but does have a JVM. See
+> [Native installs](#native-installs-homebrew-or-java-21).
 
 ## Contents
 
 - Setup flow (first run)
 - Config file schema
+- Native installs (Homebrew or Java 21)
 - Tier 1: headless `structurizr/structurizr` (see [Headless export](#headless-export-no-mcp-no-browser))
 - Tier 2: MCP inner loop
 - Tier 2: the `local` outer loop
 - Tier 0: no tools
 
-Tier numbers match the table in `SKILL.md`: **1 = Docker headless** (the practical default),
+Tier numbers match the table in `SKILL.md`: **1 = headless Structurizr** (Docker or native) (the practical default),
 **2 = MCP and/or a browser** on top of it.
 
 ## Setup flow (first run)
 
 Run when `.c4-diagrams.json` is absent (or a declared tool has gone missing):
 
-1. Probe: is `docker` on PATH? Is a browser available? Is an MCP server reachable?
-2. Ask the user which tier they want. **Prefer Docker** when offering to install tooling:
-   - Tier 1 → `docker pull "$IMG"` (the tested release, and
-     the only variant that can export PNG/SVG; see below)
-   - Tier 2 → also `docker pull "$MCP_IMG"` (MCP is still a **separate image**)
+1. Probe: are `docker`, `brew`, `java` (and its version) on PATH? Is a browser available? Is an
+   MCP server reachable?
+2. Ask the user **how they want to get Structurizr**, as a choice, with what each one costs. Put
+   Docker first and recommend it, but don't install anything they didn't pick:
+   - **Docker** (recommended): `docker pull "$IMG"`. Pinned by digest, the release the render test
+     ran, PNG/SVG export and icon themes built in. Tier 2 adds `docker pull "$MCP_IMG"`.
+   - **Homebrew** (macOS, Linux): `brew install structurizr`. No Docker; ships `structurizr` and
+     `structurizr-mcp`. Community formula, so its version can drift from the pin; **no PNG/SVG**
+     export (so no committed images: the user can view and export from the `local` page in a
+     browser, or add the WAR or Docker for headless images) and no bundled themes.
+   - **Java 21 + WAR** (any OS, including Windows without Docker): download `$WAR_URL` and check
+     `$WAR_SHA256`. Validates, inspects and renders PNG/SVG (the first export downloads Chromium;
+     Linux may need its system libraries). No bundled themes.
+   - **Nothing for now**: Tier 0.
+   Don't offer the old `structurizr-cli` Homebrew or Scoop packages: they are the frozen CLI.
+   There is no winget, Chocolatey, SDKMAN or apt package for the current tool.
 3. Ask where diagrams should live (default `docs/architecture/`).
 4. Ask whether the post-generation review grill is on (default: on).
 5. Confirm MCP privacy: local Docker (default) vs public `mcp.structurizr.com` (opt-in).
@@ -81,6 +94,7 @@ Run when `.c4-diagrams.json` is absent (or a declared tool has gone missing):
 ```json
 {
   "tier": 2,
+  "runtime": "docker",
   "diagramDir": "docs/architecture",
   "mcp": { "mode": "local-docker", "url": "http://localhost:3000/mcp" },
   "local": { "port": 8080 },
@@ -88,8 +102,44 @@ Run when `.c4-diagrams.json` is absent (or a declared tool has gone missing):
 }
 ```
 
-`mcp.mode` is `local-docker` | `public` | `none`. `tier` is `0` | `1` | `2`. `local.port` is the
+`runtime` is `docker` | `brew` | `war` (absent means `docker`); with `war`, also store `"war":
+"<path to the downloaded .war>"`. `mcp.mode` is `local-docker` | `local-native` | `public` | `none`. `tier` is `0` | `1` | `2`. `local.port` is the
 `structurizr/structurizr local` port; older configs call that key `lite`, so read `lite` as `local`.
+
+## Native installs (Homebrew or Java 21)
+
+Same subcommands and flags as the image; call `structurizr <cmd>` (Homebrew) or
+`java -jar "$WAR" <cmd>` (WAR) in the diagram dir instead of `docker run ... "$IMG" <cmd>`.
+What changes:
+
+- **Version drift (Homebrew):** the formula is community-maintained and upgrades on its own
+  schedule. On setup and on each re-probe, run `structurizr version` and compare the
+  `structurizr: <release>` line with the release in `$IMG` (the tag before `-playwright`). If
+  they differ, tell the user once that this skill was tested on the pinned release, and keep
+  going; theme URLs use the installed release, not the pin.
+- **Themes are not bundled**, so `theme amazon-web-services-2025.07` fails ("Theme ... does not
+  exist") and `STRUCTURIZR_THEMES` has nothing to point at. Reference the theme by URL at the
+  release tag matching the install, e.g.
+  `theme https://raw.githubusercontent.com/structurizr/structurizr/v2026.10.26/structurizr-themes/amazon-web-services-2025.07/theme.json`.
+  Needs network at render time; the icons still end up inlined in Structurizr's SVG.
+- **PNG/SVG:** only the `-playwright` WAR, with the default path of the rendering rule:
+  `java -jar "$WAR" export -workspace workspace.dsl -format svg|png -output exports`. The first
+  export downloads Chromium; on Linux, if it reports "Host system is missing dependencies",
+  `npx playwright install-deps chromium` (as root) installs them. Homebrew and the plain WAR can't
+  export images ("Exporting to PNG/SVG is not supported in this build"): on `brew`, validate and
+  inspect natively, and for committed images add the WAR or Docker, or say there is no image path
+  and hand over the DSL. The `local` plus `export -url` path is Docker-only for now: run natively,
+  the WAR's `local` did not serve the working directory's workspace (exports came out as
+  `Diagram1`/`Diagram2` with no icons), so a saved manual layout needs Docker.
+- **Windows:** use the WAR (there is no Homebrew; winget and Chocolatey have no package). With
+  Java 21 it validates, inspects, and exports PNG/SVG with no extra installs: the first export
+  downloads Chromium itself.
+- **Download check (WAR):** `curl -fLO "$WAR_URL"`, then compare `sha256sum` (`shasum -a 256` on
+  macOS) with `$WAR_SHA256`; stop if they differ.
+- **MCP:** Homebrew's `structurizr-mcp` listens on **8080** by default, the same port as
+  `local`, and ignores the image's `PORT` variable. Start it with
+  `structurizr-mcp -dsl -mermaid --server.port=3000` so the client config below works
+  unchanged. Record `mcp.mode: local-native`.
 
 ## Tier 2: MCP inner loop
 
@@ -118,7 +168,8 @@ Then, after every DSL edit, call the fully-qualified tools:
 - `structurizr-mcp:*` DSL tools to **validate/parse** `workspace.dsl` (validator → fix → repeat).
 - `structurizr-mcp:*` export tool to render a **Mermaid** view for inline preview.
 
-(Confirm exact tool names from the server's tool list at runtime; enable groups with the
+(Native install: see [Native installs](#native-installs-homebrew-or-java-21) for the
+`structurizr-mcp` command. Confirm exact tool names from the server's tool list at runtime; enable groups with the
 `-dsl -mermaid` flags above. Public instance: `mcp.structurizr.com`, opt-in only.)
 
 ## Tier 2: the `local` outer loop
@@ -305,7 +356,7 @@ The playground is the **free, open-source** DSL editor; it is *not* the cloud se
 end-of-life, so it is the right thing to point a no-tools user at. The old `structurizr.com/dsl`
 URL 302-redirects there; use the canonical `playground.structurizr.com` when you write it out.
 
-With Docker, the same playground runs **locally**: worth offering when the DSL is sensitive and
+With Structurizr installed (Docker or native), the same playground runs **locally**: worth offering when the DSL is sensitive and
 you'd rather it never left the machine:
 
 ```bash
