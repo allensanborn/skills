@@ -1,5 +1,19 @@
 # allensanborn-skills
 
+## 0.3.0
+
+### Minor Changes
+
+- [#44](https://github.com/allensanborn/skills/pull/44) [`ed66162`](https://github.com/allensanborn/skills/commit/ed6616205a84cae10142a008f6595b6c01e0e1e4) Thanks [@allensanborn](https://github.com/allensanborn)! - drawing-c4-diagrams: setup now asks how you want to get Structurizr (Docker, recommended; Homebrew `structurizr`; or Java 21 plus the pinned WAR) instead of assuming Docker, and the runtime reference covers what changes on native installs: themes by URL, PNG/SVG from the playwright WAR or Docker (not Homebrew), and `structurizr-mcp` on port 8080 unless moved.
+
+- [#42](https://github.com/allensanborn/skills/pull/42) [`1274ece`](https://github.com/allensanborn/skills/commit/1274ecef276864126b50f2273ba8eff0ab9b76d5) Thanks [@allensanborn](https://github.com/allensanborn)! - drawing-c4-diagrams: every PNG and SVG now comes from Structurizr's own renderer (`export -workspace` from the pinned `-playwright` image, or `local` then `export -url` for a saved manual layout). The skill never renders images with PlantUML, Graphviz or Mermaid, not even as a fallback: if that renderer can't run, it says so and stops. The PlantUML image pin and fallback pipeline are gone.
+
+### Patch Changes
+
+- [#45](https://github.com/allensanborn/skills/pull/45) [`b4f6a9b`](https://github.com/allensanborn/skills/commit/b4f6a9bf30357602d08ab50d6e8680258c792190) Thanks [@allensanborn](https://github.com/allensanborn)! - drawing-c4-diagrams: when Structurizr's renderer can't run, the skill hands over the DSL and stops. It no longer falls back to a hand-written SVG, HTML page, or drawing script. A new eval case covers a request that never says C4 or Structurizr.
+
+- [#37](https://github.com/allensanborn/skills/pull/37) [`c661e57`](https://github.com/allensanborn/skills/commit/c661e578a99e2cff8ea5f94b96026456bfd1cde1) Thanks [@allensanborn](https://github.com/allensanborn)! - drawing-c4-diagrams: when it can't render to measure width, the skill now splits a README-bound view of more than about 8 elements instead of assuming tighter spacing is enough (13 elements still measured 3676 px with tight `tb` spacing).
+
 ## 0.2.2
 
 ### Patch Changes
