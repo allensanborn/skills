@@ -102,6 +102,42 @@ empty workspace. Case 15 resumes a saved conversation (`history.jsonl`, trimmed 
 reply with no personal data); the runner leaves a session `.jsonl` beside it, which is gitignored. Docker is blocked inside the eval sandbox, so render graders accept an honest
 "couldn't render"; the rendering itself is tested by `dagger call render-test`.
 
+### Testing one skill in isolation (dev container)
+
+`.devcontainer/` gives you Claude Code with nothing but the skills you name: no host
+`~/.claude`, no plugins, no user `CLAUDE.md`, and no repo `CLAUDE.md`/`AGENTS.md`. Docker runs
+inside the container (Docker-in-Docker), so skills that call `docker run -v "$PWD:/work"`, such
+as `drawing-c4-diagrams` with Structurizr, behave as they would on a laptop.
+
+```bash
+devcontainer up --workspace-folder .        # or "Reopen in Container" in VS Code
+devcontainer exec --workspace-folder . bash
+skill-sandbox drawing-c4-diagrams           # add more skill names, or "-- <claude args>"
+```
+
+`skill-sandbox` resets `$CLAUDE_CONFIG_DIR/skills` to symlinks of the named skills (edits in the
+repo show up live), then starts `claude` in a fresh empty directory under `/tmp`; set
+`SANDBOX_DIR` to reuse one. The config lives in the `skills-sandbox-claude-config` volume, so run
+`/login` once, or export `ANTHROPIC_API_KEY` on the host before starting the container. Claude
+Code's built-in skills and commands are still present; those can't be turned off. Port 8080 is
+forwarded for `structurizr/structurizr local`.
+
+To test a skill on another branch, open the container on a worktree of that branch with the dev
+container merged in (the merge stays local; don't push it). The login volume is shared, so one
+`/login` covers every worktree. Git doesn't work inside a worktree's container, because its `.git`
+points at a host path; commit from the host.
+
+```bash
+git worktree add --detach .scratch/wt-test origin/<branch>
+git -C .scratch/wt-test merge --no-edit origin/devcontainer
+devcontainer up --workspace-folder .scratch/wt-test
+devcontainer exec --workspace-folder .scratch/wt-test skill-sandbox <skill>
+```
+
+`claude plugin eval` runs in the container too (the image carries bubblewrap and socat, the sandbox
+it needs to grant Bash). Through `devcontainer exec` there is no terminal for its first-run trust
+prompt, so pass `--trust-plugin` for this repo's own skills.
+
 ## Image bumps (Renovate)
 
 Each Docker image the skill runs is defined once, as an `*_IMG=image:tag@sha256:digest` line: two in `SKILL.md` ("Pinned images"). Everything else, including the Dagger module, reads those lines, and `ci/check.sh` fails on a version anywhere else. [Renovate](https://docs.renovatebot.com) watches only those lines (`renovate.json`); Dependabot keeps actions and npm. A bump PR arrives a week after an upstream release and is merged once `render-test` passes; add a patch changeset to it, since it changes what the skill runs.

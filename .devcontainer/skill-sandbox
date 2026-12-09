@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# Launch Claude Code with only the named skills installed, in an empty directory
+# outside the repo, so the repo's CLAUDE.md/AGENTS.md never reach the session.
+#   skill-sandbox drawing-c4-diagrams [more-skills...] [-- claude args...]
+set -euo pipefail
+
+repo="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
+config="${CLAUDE_CONFIG_DIR:?CLAUDE_CONFIG_DIR must be set (the devcontainer sets it)}"
+
+skills=()
+while [[ $# -gt 0 && "$1" != "--" ]]; do skills+=("$1"); shift; done
+[[ "${1:-}" == "--" ]] && shift
+[[ ${#skills[@]} -gt 0 ]] || { echo "usage: skill-sandbox <skill>... [-- claude args]" >&2; exit 2; }
+
+# Reset the skill set every run, so a skill from a previous run can't leak in.
+rm -rf "$config/skills"
+mkdir -p "$config/skills"
+for name in "${skills[@]}"; do
+  matches=("$repo"/skills/*/"$name"/SKILL.md)
+  [[ ${#matches[@]} -eq 1 && -f "${matches[0]}" ]] || { echo "skill not found (or ambiguous): $name" >&2; exit 1; }
+  ln -s "$(dirname "${matches[0]}")" "$config/skills/$name"
+done
+
+if [[ -d "$config/plugins" ]] && [[ -n "$(ls -A "$config/plugins" 2>/dev/null)" ]]; then
+  echo "warning: plugins are installed in $config/plugins; this run is not isolated" >&2
+fi
+
+work="${SANDBOX_DIR:-$(mktemp -d /tmp/skill-sandbox.XXXXXX)}"
+mkdir -p "$work"
+echo "skills: ${skills[*]}  dir: $work" >&2
+cd "$work"
+exec claude "$@"
