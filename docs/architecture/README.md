@@ -6,8 +6,8 @@ each output. Audience: skill maintainers. Source of truth: [workspace.dsl](works
 | View | Shows |
 | --- | --- |
 | [Context](exports/Context.svg) | Engineer, the toolchain, Docker Hub, GitHub raw, the dead theme host, icon owners |
-| [Containers](exports/Containers.svg) | Claude, the skill, workspace.dsl, the Structurizr/PlantUML/Mermaid containers, exports |
-| [IconFlow](exports/IconFlow.svg) | Installed theme vs URL theme, and what each export format keeps (from `evals/render/test.sh`) |
+| [Containers](exports/Containers.svg) | Claude, the skill, workspace.dsl, the Structurizr containers, exports |
+| [IconFlow](exports/IconFlow.svg) | How an installed theme's icons reach the PNG/SVG (from `evals/render/test.sh`) |
 | [Deployment](exports/Deployment.svg) | The Mac, OrbStack, one Docker container per tool, the internet |
 
 Re-render (SVGs carry a timestamp footer, so every render changes them; delete the `*-key.svg` legends afterwards):
@@ -51,13 +51,13 @@ Implications:
   Cloud, add an attribution line (e.g. "Google Cloud and related marks are trademarks of Google LLC").
 - **Don't distort icons.** Mermaid stretches icons to node width, which conflicts with AWS §9, Azure
   and Oracle. One more reason to prefer PNG/SVG export.
-- **Size:** AWS's toolkit says not to resize icons in diagrams. Structurizr and PlantUML scale them
+- **Size:** AWS's toolkit says not to resize icons in diagrams. Structurizr scales them
   proportionally to fit nodes, and Structurizr has no setting to stop it. That breaks AWS's style
   guidance (not a licence term), and nothing in this toolchain can avoid it.
 - **Google Cloud:** its terms and co-branding guide say to "ask first" for icon use. For anything
   public beyond the icons page's "diagrams, technical documentation", treat permission as needed.
 - **URL-theme workaround:** it fetches Structurizr's redistributed copies from GitHub, a use AWS
-  and Oracle terms don't license. Keep it for when PlantUML output is unavoidable.
+  and Oracle terms don't license. The skill doesn't use it.
 - Read 2026-11-16: the AWS PowerPoint toolkit (156 slides, style rules but no legal or licence slide),
   Google's product-icons guidance (now on partnermarketinghub.withgoogle.com) and Cloud Terms. Product
   Terms say nothing about brand. Still unread: Oracle's logo usage guidelines.

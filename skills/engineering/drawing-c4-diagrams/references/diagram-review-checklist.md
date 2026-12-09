@@ -130,7 +130,7 @@ the review, not optional.
       elements and apply the same rule, split above about 8 for a README, and say the width is
       unmeasured.
 - [ ] **Styling survives the export**: Do the ownership colours, shapes, borders, and legend
-      render as intended in the format you're shipping? PlantUML and Mermaid style differently,
+      render as intended in the format you're shipping? Mermaid previews style differently from the PNG/SVG,
       and a generated workspace has **no theme** unless you add one.
 
 The DSL-level fixes for scoping problems are in [structurizr-dsl.md](structurizr-dsl.md)

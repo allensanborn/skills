@@ -104,7 +104,7 @@ reply with no personal data); the runner leaves a session `.jsonl` beside it, wh
 
 ## Image bumps (Renovate)
 
-Each Docker image the skill runs is defined once, as an `*_IMG=image:tag@sha256:digest` line: three in `SKILL.md` ("Pinned images") and `MERMAID_IMG` in `evals/render/test.sh`. Everything else, including the Dagger module, reads those lines, and `ci/check.sh` fails on a version anywhere else. [Renovate](https://docs.renovatebot.com) watches only those lines (`renovate.json`); Dependabot keeps actions and npm. A bump PR arrives a week after an upstream release and is merged once `render-test` passes; add a patch changeset to it, since it changes what the skill runs.
+Each Docker image the skill runs is defined once, as an `*_IMG=image:tag@sha256:digest` line: two in `SKILL.md` ("Pinned images"). Everything else, including the Dagger module, reads those lines, and `ci/check.sh` fails on a version anywhere else. [Renovate](https://docs.renovatebot.com) watches only those lines (`renovate.json`); Dependabot keeps actions and npm. A bump PR arrives a week after an upstream release and is merged once `render-test` passes; add a patch changeset to it, since it changes what the skill runs.
 
 One-time setup, by the repo owner: install the [Renovate app](https://github.com/apps/renovate) on `allensanborn/skills` only.
 

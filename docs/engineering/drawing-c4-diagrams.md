@@ -53,7 +53,7 @@ Answer with a word to accept each recommended answer, or put the scope in your f
 
 **Do I need Structurizr MCP?**
 
-No. MCP is a convenience for in-chat preview. With Docker alone, the headless `structurizr/structurizr` image validates, lints, and renders PNG/SVG. Without Docker you still get correct DSL and a Mermaid export.
+No. MCP is a convenience for in-chat preview. With Docker alone, the `structurizr/structurizr` image validates, lints, and renders PNG/SVG. Without Docker you still get correct DSL and a Mermaid export.
 
 **Where did Structurizr Lite and the cloud service go?**
 
@@ -69,7 +69,7 @@ Yes to drawing them: Structurizr bundles AWS, Azure, GCP, OCI, and Kubernetes th
 
 **Which image format ends up in my repo?**
 
-SVG. It is about a tenth the size of the PNG, renders on GitHub, stays sharp when you zoom, and keeps cloud icons embedded. The skill still renders PNG to check each diagram, and commits PNG instead only where SVG won't display, such as slides, chat or email. Mermaid is fine as a quick in-chat preview but renders poorly on GitHub, so it isn't committed.
+SVG. It is about a tenth the size of the PNG, renders on GitHub, stays sharp when you zoom, and keeps cloud icons embedded. The skill still renders PNG to check each diagram, and commits PNG instead only where SVG won't display, such as slides, chat or email. Every PNG and SVG comes from Structurizr's own renderer; the skill never renders images with PlantUML, Graphviz or Mermaid, not even as a fallback, because their layout is far worse and PlantUML SVGs carry a `<?plantuml ...?>` instruction some hosts reject. If that renderer can't run, the skill says so and stops. Mermaid is only a quick in-chat preview or a paste-in for the playground, and is never committed.
 
 ## It's working if
 

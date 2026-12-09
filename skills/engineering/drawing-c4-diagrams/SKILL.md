@@ -36,16 +36,25 @@ tool is installed.
 | Tier | Needs | You can |
 | --- | --- | --- |
 | **0: always** | nothing | author + eyeball-validate DSL, export **Mermaid** as text, tell the user to paste it into the playground at **`playground.structurizr.com`** |
-| **1: +Docker** (the practical default) | Docker | **headless** `structurizr/structurizr`: `validate` (parse check), render **PNG/SVG** (Structurizr's own layout via the official `<release>-playwright` image; the fallback is the `plantuml/c4plantuml` export, since plain `plantuml` renders grey boxes), cloud provider **icons** (AWS/Azure/GCP/OCI/K8s themes bundled in the image), `inspect` (model lint), `generate system-landscape`, `playground` (local editor). **No MCP or browser required.** |
-| **2: +MCP and/or browser** | Docker + MCP / a browser | **MCP** (`structurizr/mcp`): fast in-chat validate + Mermaid/PlantUML preview (inner loop). **`structurizr/structurizr local`**: interactive render + layout tweaks at `http://localhost:8080` (outer loop). |
+| **1: +Docker** (the practical default) | Docker | **headless** `structurizr/structurizr`: `validate` (parse check), render **PNG/SVG** (Structurizr's own renderer via the official `<release>-playwright` image, the only image source; see the rendering rule below), cloud provider **icons** (AWS/Azure/GCP/OCI/K8s themes bundled in the image), `inspect` (model lint), `generate system-landscape`, `playground` (local editor). **No MCP or browser required.** |
+| **2: +MCP and/or browser** | Docker + MCP / a browser | **MCP** (`structurizr/mcp`): fast in-chat validate + Mermaid text preview (inner loop). **`structurizr/structurizr local`**: interactive render + layout tweaks at `http://localhost:8080` (outer loop). |
 
 > **Naming:** Structurizr vNext consolidated Lite, the CLI, and the on-premises install into the
 > single `structurizr/structurizr` image; they are now the `local`, `export`/`validate`/…, and
 > `server` subcommands. The **cloud service is end-of-life with no replacement**; never point a
 > user at it. See [references/runtime-and-mcp.md](references/runtime-and-mcp.md) for the full map.
 
+**Rendering rule (never skip).** Every PNG and SVG comes from Structurizr's own renderer on the pinned
+`-playwright` image (`"$IMG"`): `export -format svg|png -workspace workspace.dsl` by default, or, when
+the user saved a manual layout in `local` or needs `perspectives`, start `structurizr/structurizr local`
+and `export -format svg|png -url http://<local>:8080/workspace/1/diagrams`. **Never render an image with PlantUML, Graphviz or
+Mermaid, not even as a fallback**: their layout is far worse, and PlantUML SVGs carry a
+`<?plantuml …?>` processing instruction some hosts reject. If that renderer can't run, say so
+plainly and stop; at Tier 0, point the user at `playground.structurizr.com`. Mermaid is allowed only
+as an inline text preview in chat or a Tier 0 paste-in, never written to `exports/` or committed.
+
 **Pinned images.** This block is the only place image versions live. Every command in this skill
-and its references runs `"$IMG"`, `"$MCP_IMG"` or `"$PLANTUML_IMG"`, never a bare image name or
+and its references runs `"$IMG"` or `"$MCP_IMG"`, never a bare image name or
 `latest`. Each tool call is a fresh shell, so start every command with the line it needs, and
 include that line in any command you give the user. The digest makes Docker refuse anything but the
 image the render test (`evals/render/test.sh`) ran.
@@ -53,7 +62,6 @@ image the render test (`evals/render/test.sh`) ran.
 ```bash
 IMG=structurizr/structurizr:2026.10.26-playwright@sha256:77dc0c529d9bdf46a19da044d6a4f430369b8d85bf9142c1cfc3ed536de262c1
 MCP_IMG=structurizr/mcp:2026.04.20@sha256:fc4ef98b7da925d62b08c71a90eb995a527fae30e2c04b39e3041f253c135539
-PLANTUML_IMG=plantuml/plantuml:1.2026.10@sha256:2cf2f097652701319e29b9e6a809e68d4ddb06fbeeb696705c097da8fa6d0507
 ```
 
 On first use, look for the config file `.c4-diagrams.json` at the repo root. If it is
@@ -173,9 +181,8 @@ config), skip it. The **render-and-look pass (pass 1) is not**: always render an
 export, even when the grill is skipped. Both default on.
 
 Finally, export the finished views into `<configured-dir>/exports/` and tell the user where
-they are: Mermaid/PlantUML via MCP, PNG/SVG by adjusting layout in `local`, or **headlessly via
-Structurizr's own PNG/SVG export** (needs the `<release>-playwright` image tag; the default tag can't do it;
-recipe in [references/runtime-and-mcp.md](references/runtime-and-mcp.md); PlantUML → PNG/SVG is the fallback). Render **PNG to look at and
+they are: PNG/SVG from Structurizr's own renderer (`export -workspace`, or `local` then `export -url`, from `"$IMG"`; the default
+image tag can't do it; recipe in [references/runtime-and-mcp.md](references/runtime-and-mcp.md)). Render **PNG to look at and
 measure** (you can view a PNG, not an SVG), but **commit SVG**: about 10x smaller, it renders on
 GitHub, stays sharp when zoomed, and keeps installed-theme icons embedded. Commit PNG instead only
 where SVG won't display (slides, chat, email), and never commit both. Don't commit Mermaid:

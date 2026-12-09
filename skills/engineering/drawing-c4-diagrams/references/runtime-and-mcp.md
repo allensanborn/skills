@@ -3,12 +3,12 @@
 This skill uses local Structurizr runtimes with different jobs:
 
 - **Structurizr MCP** (`structurizr/mcp`): the agent's **inner loop**: validate/parse DSL and
-  export views to Mermaid/PlantUML. Fast, no browser. Still its **own image**, not a subcommand.
+  export views to Mermaid text for an inline preview. Fast, no browser. Still its **own image**, not a subcommand.
 - **`structurizr/structurizr local`**: the human's **outer loop**: render real C4 diagrams and
   edit layout in a browser at `http://localhost:8080`. (This is what used to be Structurizr Lite.)
 - **`structurizr/structurizr` headless subcommands** (`validate` / `export` / `inspect` /
   `generate`): the **headless workhorse** and the **practical default whenever Docker is
-  present**: `validate` the DSL, render PNG/SVG (own layout, or Mermaid/PlantUML → rasterise), `inspect` (model
+  present**: `validate` the DSL, render PNG/SVG (Structurizr's own renderer only), `inspect` (model
   lint), `generate system-landscape`. No MCP server, no browser. See
   [Headless export](#headless-export-no-mcp-no-browser).
 
@@ -97,7 +97,7 @@ Run the server (local Docker, privacy-preserving default):
 
 ```bash
 docker pull "$MCP_IMG"
-docker run -it --rm -p 3000:3000 -e PORT=3000 "$MCP_IMG" -dsl -mermaid -plantuml
+docker run -it --rm -p 3000:3000 -e PORT=3000 "$MCP_IMG" -dsl -mermaid
 ```
 
 Client config (Claude Desktop can't do raw http; bridge with mcp-remote):
@@ -119,14 +119,14 @@ Then, after every DSL edit, call the fully-qualified tools:
 - `structurizr-mcp:*` export tool to render a **Mermaid** view for inline preview.
 
 (Confirm exact tool names from the server's tool list at runtime; enable groups with the
-`-dsl -mermaid -plantuml` flags above. Public instance: `mcp.structurizr.com`, opt-in only.)
+`-dsl -mermaid` flags above. Public instance: `mcp.structurizr.com`, opt-in only.)
 
 ## Tier 2: the `local` outer loop
 
 Render the real diagrams and let the user adjust layout:
 
 ```bash
-docker run -it --rm -p 8080:8080 \
+docker run -it --rm -p 127.0.0.1:8080:8080 \
   -e STRUCTURIZR_THEMES=/usr/local/structurizr-themes \
   -v "$(pwd)/docs/architecture:/usr/local/structurizr" \
   "$IMG" local
@@ -154,9 +154,11 @@ When you have Docker but no MCP server and don't want the browser (common: rende
 into a repo from a CI-like flow), the same `structurizr/structurizr` image exports views
 directly from the DSL. This is the reliable way to produce committable diagrams at Tier 1 and up.
 
-**Preferred for committed images: Structurizr's own SVG export** (PNG only where SVG won't display) (better layout than PlantUML;
-see [below](#png-and-svg-with-structurizrs-own-layout-preferred)). The PlantUML pipeline in the next
-block is the fallback when you cannot use the `-playwright` image.
+**Every image comes from Structurizr's own renderer** (see the rendering rule in SKILL.md): serve
+the workspace with `local`, then export from the running page with the same `-playwright` image.
+Never render with PlantUML, Graphviz or Mermaid, not even as a fallback; if this path can't run
+(no Docker, no `-playwright` image, no network to pull it), say so plainly and stop. Details
+[below](#png-and-svg-with-structurizrs-own-renderer).
 
 ```bash
 cd docs/architecture   # the dir holding workspace.dsl
@@ -166,22 +168,10 @@ cd docs/architecture   # the dir holding workspace.dsl
 #    (e.g. amazon-web-services-2025.07) fails to parse ("Theme ... does not exist").
 docker run --rm -e STRUCTURIZR_THEMES=/usr/local/structurizr-themes -v "$PWD:/work" -w /work "$IMG" \
   validate -workspace workspace.dsl
-
-# 1. (fallback path) DSL -> Mermaid and PlantUML (parsing the DSL here also validates it)
-docker run --rm -e STRUCTURIZR_THEMES=/usr/local/structurizr-themes -v "$PWD:/work" -w /work "$IMG" \
-  export -workspace workspace.dsl -format mermaid  -output exports
-docker run --rm -e STRUCTURIZR_THEMES=/usr/local/structurizr-themes -v "$PWD:/work" -w /work "$IMG" \
-  export -workspace workspace.dsl -format plantuml -output exports
-
-# 2. PlantUML -> PNG + SVG (rasterise; needs no network)
-cd exports
-docker run --rm -v "$PWD:/data" -w /data "$PLANTUML_IMG" -tpng "structurizr-*.puml"
-docker run --rm -v "$PWD:/data" -w /data "$PLANTUML_IMG" -tsvg "structurizr-*.puml"
 ```
 
 Notes:
 
-- One `.mmd`/`.puml` file is written **per view**, plus a `*-key.*` legend per view.
 - **Prefer `validate -workspace workspace.dsl`** as the parse check: it is the purpose-built
   command and it reports the error without writing any files. **Script on the exit code: `0`
   parses, `1` does not.** On success it prints *nothing*, so silence is a pass; don't wait for a
@@ -190,8 +180,8 @@ Notes:
   a `StructurizrDslParserException` in the output) is an equally valid **validation signal** when
   you were going to export anyway. Treat either exactly like an MCP validation failure and fix
   the DSL. `validate` catches parse errors; `inspect` is the separate **model lint** on top.
-- Structurizr's Mermaid uses HTML `<div>` labels; they render in most Mermaid viewers but can
-  look rough on GitHub. For diagrams embedded in a repo README, commit the **SVG** output.
+- Structurizr's Mermaid uses HTML `<div>` labels and is a text preview only: don't render it to an
+  image or commit it. For diagrams embedded in a repo README, commit the **SVG** from Structurizr's renderer.
 - Never use `theme default`: its host died with the cloud service; export logs an EOL warning
   and renders unstyled. Write base styles; for provider icons use an **installed** theme (needs
   `-e STRUCTURIZR_THEMES=/usr/local/structurizr-themes`); see
@@ -227,22 +217,41 @@ Notes:
   base, and none draws perspectives. Author explicit views instead; see
   [structurizr-dsl.md](structurizr-dsl.md) (*Filtered views*).
 
-### PNG and SVG with Structurizr's own layout (preferred)
+### PNG and SVG with Structurizr's own renderer
 
 `export -format png|svg` runs Structurizr's own renderer (the same Dagre layout as `local`) in headless
-Chromium via Playwright. **The default `structurizr/structurizr` tags cannot do it**: they accept the
+Chromium via Playwright, either straight from the DSL (`-workspace`, the default) or against a running
+`local` (`-url`, for a saved manual layout or `perspectives`). **The default `structurizr/structurizr` tags cannot do it**: they accept the
 flag, then fail with *"Exporting to PNG/SVG is not supported in this build"*. Since 2026.04.19
 Structurizr publishes an official **`<release>-playwright`** tag (Microsoft's Playwright Java base +
 the same war + the bundled themes) that can. Pin the release:
 
 ```bash
 IMG=…   # the IMG line from SKILL.md, Pinned images
+cd docs/architecture
 run() { docker run --rm --ipc=host -e STRUCTURIZR_THEMES=/usr/local/structurizr-themes \
           -v "$PWD:/work" -w /work "$IMG" "$@"; }
-cd docs/architecture
-run validate -workspace workspace.dsl
 run export -workspace workspace.dsl -format png -output exports   # to look at and measure
 run export -workspace workspace.dsl -format svg -output exports   # to commit
+```
+
+With a saved manual layout or `perspectives`, export from a running `local` instead. The server
+listens on localhost only (architecture can be sensitive), gets a name of its own so a leftover
+server can't answer for it, and the wait gives up after two minutes:
+
+```bash
+name=c4-local-$$
+docker run -d --rm --name "$name" -p 127.0.0.1:8080:8080 -e STRUCTURIZR_THEMES=/usr/local/structurizr-themes \
+  -v "$PWD:/usr/local/structurizr" "$IMG" local || { echo "local did not start (port 8080 busy?)"; exit 1; }
+for i in $(seq 60); do
+  curl -fs http://localhost:8080 >/dev/null && break
+  [ -n "$(docker ps -q -f name="^$name$")" ] || { docker logs "$name"; echo "local exited"; exit 1; }
+  sleep 2
+done
+curl -fs http://localhost:8080 >/dev/null || { docker stop "$name"; echo "local not ready after 120s"; exit 1; }
+# host.docker.internal is Docker Desktop; on Linux add --add-host=host.docker.internal:host-gateway
+run export -format svg -url http://host.docker.internal:8080/workspace/1/diagrams -output exports
+docker stop "$name"
 ```
 
 Commit the SVGs (and not the PNGs) unless the diagrams go somewhere SVG won't display, such as
@@ -265,31 +274,26 @@ Gotchas (all hit for real):
 - Verified on `2026.10.26-playwright` (2026-11-13), including an AWS-themed deployment view whose
   icons render in the PNG, the SVG (base64-embedded) and the key. The earlier build-from-source
   recipe (Maven stage + `mcr.microsoft.com/playwright/java`) is only needed for an unreleased
-  commit. Output files are named `<view-key>.png` / `.svg`
-  (no `structurizr-` prefix, unlike the PlantUML path), plus `<view-key>-key.*` for the legend.
+  commit. Output files are named `<view-key>.png` / `.svg`, plus `<view-key>-key.*` for the legend.
 
-## Image source: PlantUML vs Structurizr's own layout
+## Image source: Structurizr's own renderer only
 
-Two ways to get images, with a real quality/capability tradeoff:
+There is one renderer for images: Structurizr's own, on the pinned `-playwright` image, reached by
+`export -workspace` (default), by `local` plus `export -url`, or by the browser at
+`http://localhost:8080` for interactive tweaks. The `local` route uses Structurizr's Dagre layout plus
+any saved manual layout, and it is the **only** way
+`perspectives` appear (PNG/SVG shows `filtered` views but drops their base). Cost: hand-tuned layout
+can drift. **vNext rebuilt this**: Dagre was upgraded and properly integrated into the renderer
+(notably better at routing arrows and their labels around elements), and **server-side Graphviz
+autolayout was dropped from the UI**. If a past attempt was abandoned because the automatic layout
+was a mess, it is worth re-trying. Don't offer Graphviz as a UI layout option; it still exists but
+is no longer wired into the UI.
 
-- **Headless export → PlantUML/Mermaid** (the fallback pipeline). These do their **own layout**, so
-  images are **regenerable with zero drift**, ideal for CI and repo-committed diagrams. Cost: the
-  layout is PlantUML's (rougher on dense diagrams; reduce edges by excluding cross-cutting rather
-  than fight it), and **`filtered` views / `perspectives` don't render at all** on this path.
-- **Structurizr's own renderer**: `structurizr/structurizr local` in the browser, or the
-  licensed server. Uses Structurizr's Dagre layout plus any saved manual layout: the familiar,
-  cleaner C4 look, and the **only** way `perspectives` appear (headless PNG/SVG shows `filtered`
-  views but drops their base). Cost: needs a
-  browser (and, for the server, a license), and hand-tuned layout can drift.
-  **vNext rebuilt this**: Dagre was upgraded and properly integrated into the renderer (notably
-  better at routing arrows and their labels around elements), and **server-side Graphviz autolayout
-  was dropped from the UI**. So auto-layout quality here is meaningfully better than in Lite. If a
-  past attempt was abandoned because the automatic layout was a mess, it is worth re-trying. Don't
-  offer Graphviz as a UI layout option; it still exists but is no longer wired into the UI.
-
-Default to **headless Structurizr SVG for committed images** (the container build above: same
-renderer as `local`, still regenerable, no browser session); fall back to headless PlantUML when that
-image cannot be built. Use `local` for interactive layout tweaks or when you need perspectives.
+**Never render an image with PlantUML, Graphviz or Mermaid, not even as a fallback.** Their layout is
+far worse on anything dense, and PlantUML SVGs carry a `<?plantuml …?>` processing instruction that
+some hosts reject. If `local` and the `-playwright` export can't run, say so plainly and stop; at
+Tier 0, point the user at `playground.structurizr.com`. Mermaid is allowed only as an inline text
+preview in chat or a Tier 0 paste-in.
 
 ## Tier 0: no tools
 
@@ -305,5 +309,5 @@ With Docker, the same playground runs **locally**: worth offering when the DSL i
 you'd rather it never left the machine:
 
 ```bash
-docker run -it --rm -p 8080:8080 "$IMG" playground
+docker run -it --rm -p 127.0.0.1:8080:8080 "$IMG" playground
 ```

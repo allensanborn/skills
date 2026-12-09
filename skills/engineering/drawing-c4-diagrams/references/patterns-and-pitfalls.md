@@ -73,8 +73,8 @@ stateful stores, the split that works is by **role**, not by element:
    search (indexer + index + DB). A shared store (the DB) appears in several views; that is fine,
    each view then shows only that group's edges. `autolayout tb 150 100`.
 
-One combined "services above, stores below" view still hairballs: PlantUML and Structurizr both
-cross every service-to-store edge when a dozen of them share one band, and layout hints can't force
+One combined "services above, stores below" view still hairballs: Structurizr's renderer
+crosses every service-to-store edge when a dozen of them share one band, and layout hints can't force
 rows. Keep a data view to about 5 elements. Name the keys so the order reads (`02-Containers`,
 `02b-Data-Booking`, `02c-Data-ReadPath`) and say in each description where the rest is.
 
