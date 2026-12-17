@@ -68,7 +68,11 @@ Run when `.c4-diagrams.json` is absent (or a declared tool has gone missing):
 
 1. Probe: are `docker`, `brew`, `java` (and its version) on PATH? Is a browser available? Is an
    MCP server reachable?
-2. Ask the user **how they want to get Structurizr**, as a choice, with what each one costs. Put
+2. Ask which **renderer backend** fits: Structurizr (default, images for docs and slides) or LikeC4
+   (an interactive or published site). Recommend LikeC4 only when the user asked for a site, drill-down
+   or step-through views; see [likec4.md](likec4.md). With LikeC4, skip step 3 and step 6 (Structurizr
+   install and MCP privacy) and install LikeC4 as that reference says.
+3. With the Structurizr backend, ask **how they want to get Structurizr**, as a choice, with what each one costs. Put
    Docker first and recommend it, but don't install anything they didn't pick:
    - **Docker** (recommended): `docker pull "$IMG"`. Pinned by digest, the release the render test
      ran, PNG/SVG export and icon themes built in. Tier 2 adds `docker pull "$MCP_IMG"`.
@@ -82,10 +86,10 @@ Run when `.c4-diagrams.json` is absent (or a declared tool has gone missing):
    - **Nothing for now**: Tier 0.
    Don't offer the old `structurizr-cli` Homebrew or Scoop packages: they are the frozen CLI.
    There is no winget, Chocolatey, SDKMAN or apt package for the current tool.
-3. Ask where diagrams should live (default `docs/architecture/`).
-4. Ask whether the post-generation review grill is on (default: on).
-5. Confirm MCP privacy: local Docker (default) vs public `mcp.structurizr.com` (opt-in).
-6. Persist answers to `.c4-diagrams.json`. On later runs, read it silently.
+4. Ask where diagrams should live (default `docs/architecture/`).
+5. Ask whether the post-generation review grill is on (default: on).
+6. Confirm MCP privacy: local Docker (default) vs public `mcp.structurizr.com` (opt-in).
+7. Persist answers to `.c4-diagrams.json`. On later runs, read it silently.
 
 ## Config file schema
 
@@ -94,6 +98,7 @@ Run when `.c4-diagrams.json` is absent (or a declared tool has gone missing):
 ```json
 {
   "tier": 2,
+  "renderer": "structurizr",
   "runtime": "docker",
   "diagramDir": "docs/architecture",
   "mcp": { "mode": "local-docker", "url": "http://localhost:3000/mcp" },
@@ -102,7 +107,7 @@ Run when `.c4-diagrams.json` is absent (or a declared tool has gone missing):
 }
 ```
 
-`runtime` is `docker` | `brew` | `war` (absent means `docker`); with `war`, also store `"war":
+`renderer` is `structurizr` | `likec4` (absent means `structurizr`). `runtime` is `docker` | `brew` | `war` (absent means `docker`); with `war`, also store `"war":
 "<path to the downloaded .war>"`. `mcp.mode` is `local-docker` | `local-native` | `public` | `none`. `tier` is `0` | `1` | `2`. `local.port` is the
 `structurizr/structurizr local` port; older configs call that key `lite`, so read `lite` as `local`.
 
