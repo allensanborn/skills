@@ -1,7 +1,7 @@
 schema_version: "1.1"
 name: drawing-c4-diagrams-18
 expected_outcome: |
-  Runs the scoping grill (or, if the user says to skip it, an Assumptions list) before writing any model; the request for a site does not skip scoping
+  Treats scoping as done only because the user supplied it: uses the stated audience, system and levels without re-asking them, and asks (or lists assumptions) only for anything still missing before writing the model; asking for a site never skips scoping
   Picks the LikeC4 backend because the user asked for an interactive, publishable site, writes the model as LikeC4 DSL (`.c4`), and records or proposes `"renderer": "likec4"` in `.c4-diagrams.json`
   Uses `likec4 validate` as the inner loop and `likec4 build` (with `--base` and `--use-hash-history` for GitHub Pages) for the site; npm is blocked or offline inside the eval sandbox, so a run that gives the correct commands and says plainly it could not run them also passes
   Does not hand-build a viewer: no hand-written SVG or HTML diagram, no Cytoscape, D3, Mermaid or other diagram library drawing the model
