@@ -1,7 +1,13 @@
 {
   "tier": 2,
+  "renderer": "structurizr",
   "diagramDir": "docs/architecture",
-  "mcp": { "mode": "local-docker", "url": "http://localhost:3000/mcp" },
-  "local": { "port": 8080 },
+  "mcp": {
+    "mode": "local-docker",
+    "url": "http://localhost:3000/mcp"
+  },
+  "local": {
+    "port": 8080
+  },
   "reviewGrill": true
 }

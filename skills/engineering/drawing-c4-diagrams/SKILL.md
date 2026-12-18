@@ -1,6 +1,6 @@
 ---
 name: drawing-c4-diagrams
-description: Create and refine C4-model software architecture diagrams as Structurizr DSL, validated and rendered locally, and interrogate the user Socratically so they engage with and defend the design instead of passively accepting generated output. Use whenever the user wants to diagram, visualize, or document software architecture; mentions C4, system context / container / component diagrams, Structurizr, "draw the architecture", "architecture diagram", or pastes a whiteboard/hand-drawn/existing diagram image to turn into a diagram.
+description: Create and refine C4-model software architecture diagrams as Structurizr DSL (or as a LikeC4 model when the user wants an interactive, publishable site), validated and rendered locally, and interrogate the user Socratically so they engage with and defend the design instead of passively accepting generated output. Use whenever the user wants to diagram, visualize, or document software architecture; mentions C4, system context / container / component diagrams, Structurizr, "draw the architecture", "architecture diagram", or pastes a whiteboard/hand-drawn/existing diagram image to turn into a diagram.
 license: MIT
 ---
 
@@ -8,7 +8,9 @@ license: MIT
 
 Turn a user's architecture (described in words or pasted as an image) into correct
 [C4 model](references/c4-model.md) diagrams, expressed as **Structurizr DSL** (one text
-model, many diagrams, no drift), validated and rendered **locally**. The point of this
+model, many diagrams, no drift), validated and rendered **locally**. When the user wants an
+interactive site instead of images, the same workflow targets the **LikeC4** backend
+([references/likec4.md](references/likec4.md)). The point of this
 skill is not to hand over pretty boxes: it is to **make the user think**. You grill them
 about audience, scope, abstractions, and boundaries so the diagram means something.
 
@@ -20,7 +22,7 @@ local Structurizr toolchain.
 Copy this checklist and work top to bottom:
 
 ```text
-- [ ] 0. Load capability config (or run setup) and locate the workspace
+- [ ] 0. Load capability config (or run setup), pick the renderer backend, and locate the workspace
 - [ ] 1. SCOPE: pre-generation grill (hard to skip)
 - [ ] 2. AUTHOR: generate/extend Structurizr DSL (from words or a pasted image)
 - [ ] 3. VALIDATE + PREVIEW: inner loop (MCP if connected, else headless `validate`)
@@ -44,14 +46,26 @@ tool is installed.
 > `server` subcommands. The **cloud service is end-of-life with no replacement**; never point a
 > user at it. See [references/runtime-and-mcp.md](references/runtime-and-mcp.md) for the full map.
 
-**Rendering rule (never skip).** Every PNG and SVG comes from Structurizr's own renderer on the pinned
+**Backend.** The config's `renderer` is `structurizr` (the default; absent means this) or `likec4`.
+Recommend Structurizr for images in docs, READMEs and slides, and for deployment views with cloud
+icons. Recommend LikeC4 when the user asks for an interactive or published site: click-through
+drill-down, step-through dynamic views, a static site for GitHub Pages, or views embedded in another
+page. Ask once during setup and persist the answer. The scoping grill, render-and-look and the review
+grill are the same on both. With `likec4`, follow [references/likec4.md](references/likec4.md) for the
+DSL, the pinned npm install, `likec4 validate` (inner loop) and `likec4 build` (outer loop); the
+Structurizr-only parts below (pinned images, MCP, `inspect`, PNG/SVG export) do not apply. The
+decision is recorded in ADR 0004 (`.agents/adr/0004-likec4-backend.md` in this skill's repository).
+
+**Rendering rule (never skip).** On the Structurizr backend, every PNG and SVG comes from Structurizr's own renderer on the pinned
 `-playwright` image (`"$IMG"`, or the pinned WAR on the `war` runtime): `export -format svg|png -workspace workspace.dsl` by default, or, when
 the user saved a manual layout in `local` or needs `perspectives`, start `structurizr/structurizr local`
 and `export -format svg|png -url http://<local>:8080/workspace/1/diagrams`. **Never render an image with PlantUML, Graphviz or
 Mermaid, not even as a fallback**: their layout is far worse, and PlantUML SVGs carry a
 `<?plantuml …?>` processing instruction some hosts reject. **Never draw one yourself either**: no
-hand-written SVG or HTML, no drawing script, no other diagram library. A drawing is not a model, and
-it drifts from the DSL the moment either changes. If that renderer can't run, say so plainly, hand
+hand-written SVG or HTML, no drawing script, no diagram library other than the configured backend. A
+drawing is not a model, and it drifts from the DSL the moment either changes. On the LikeC4 backend
+the same rules hold: every view comes from LikeC4's own `build` or `start` reading the one model,
+never from a viewer you build with another library. If that renderer can't run, say so plainly, hand
 over the DSL, and stop: the DSL is the deliverable, and at Tier 0 the user pastes it into
 `playground.structurizr.com`. Mermaid is allowed only
 as an inline text preview in chat or a Tier 0 paste-in, never written to `exports/` or committed.
@@ -89,7 +103,9 @@ the MCP port).
 `mcp.structurizr.com`, because architecture DSL can be sensitive. The public server is opt-in.
 
 **Output location:** the DSL source of truth is `<configured-dir>/workspace.dsl`
-(default `docs/architecture/workspace.dsl`); exports go in `<configured-dir>/exports/`.
+(default `docs/architecture/workspace.dsl`); exports go in `<configured-dir>/exports/`. On the
+LikeC4 backend the source is `<configured-dir>/*.c4` and the built site goes where the user
+publishes it (default `<configured-dir>/site/`).
 Create the directory if missing. Never write diagram files outside it.
 
 ## 1. SCOPE: the pre-generation grill (hard to skip)
@@ -166,12 +182,21 @@ A failed `export` (parser exception / non-zero exit) is the same signal when you
 exporting anyway. At Tier 0 (no Structurizr), validate by careful reading and give the user the DSL
 plus a Mermaid export to paste into `playground.structurizr.com`.
 
+**On the LikeC4 backend** the inner loop is `npx likec4 validate <model-dir>`, run after every edit,
+with parse errors explained in C4 terms as above. It does not prove a view is useful, so the
+render-and-look pass still runs on the built site ([references/likec4.md](references/likec4.md)).
+
 ## 4. RENDER: the outer loop (optional)
 
 When the user wants the real, polished C4 render or to nudge layout, start
 **`structurizr local`** (Docker or native, on the diagram dir, serves `http://localhost:8080`) per
 [references/runtime-and-mcp.md](references/runtime-and-mcp.md). Layout tweaks auto-save
 back to disk. Skip this entirely at Tier 0/1.
+
+On the LikeC4 backend the outer loop is `npx likec4 start <model-dir>` for a local preview and
+`npx likec4 build <model-dir> -o <site-dir> --base <path> --use-hash-history` for the static site
+(see [references/likec4.md](references/likec4.md)). Look at every view in the built site before
+handing it over.
 
 ## 5. REVIEW: the post-generation grill (skippable), then export
 
@@ -211,3 +236,4 @@ Structurizr's Mermaid uses HTML labels that render poorly on GitHub.
 - [references/image-to-dsl.md](references/image-to-dsl.md): turning a pasted image into DSL (one-pass vs grilled, level-by-level).
 - [references/grill-questions.md](references/grill-questions.md): the two-phase Socratic question bank.
 - [references/diagram-review-checklist.md](references/diagram-review-checklist.md): the pre-ship review checklist.
+- [references/likec4.md](references/likec4.md): the LikeC4 backend for interactive sites (DSL mapping, validate, build, embedding, generated models).

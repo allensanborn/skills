@@ -1,6 +1,6 @@
 # drawing-c4-diagrams: images come only from Structurizr's own renderer
 
-Decided 2026-12-06 by the maintainer, tracked in bead `skills-rkw`. Amended 2026-12-07: direct `export -workspace` is allowed too (see Amendment).
+Decided 2026-12-06 by the maintainer, tracked in bead `skills-rkw`. Amended 2026-12-07: direct `export -workspace` is allowed too (see Amendment). Scoped 2026-12-17 by [ADR 0004](0004-likec4-backend.md): this rule governs the Structurizr backend; the LikeC4 backend renders from its own model under the same never-hand-draw rules.
 
 ## Decision
 
