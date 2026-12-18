@@ -39,7 +39,9 @@ Checked on `likec4` 1.62.0 (npm, MIT), 2026-12-17, on a generated model of 33 el
 - `likec4 build <dir> -o <out> --base <path> --use-hash-history` writes a static site that serves from a subpath; hash history keeps deep links working on hosts with no SPA fallback, such as GitHub Pages.
 - Dynamic-view steps need not be model relationships. In sequence layout, a component and its own container in one view gives the warning "Sequence view does not support nested actors"; fold the component into its container for that view.
 - The build ships a `<likec4-view view-id=... browser>` web component (`likec4-views.js`; attributes `view-id`, `browser`, `dynamic-variant`, `color-scheme`) for embedding views in another page.
-- `--output-single-file` writes one self-contained HTML file. It contains raw U+FFFD and NUL characters inside JavaScript template literals, which some hosts reject; escaping them as `�` and `\x00` is equivalent in that position.
+- `--output-single-file` writes one self-contained HTML file. It contains raw U+FFFD and NUL characters inside JavaScript template literals, which some hosts reject; escaping them as `\uFFFD` and `\x00` is equivalent in that position.
+
+- Script-written manual-layout snapshots (`.likec4/<view>.likec4.snap`, the laid-out view from `likec4 export json`) are honoured by `likec4 build` and `likec4 gen react`; LikeC4 keeps the stored relationship points, so a script that moves boxes must re-route the relationships it affects.
 
 Not checked: LikeC4's image export (`likec4 export png`), any lint equivalent to Structurizr's `inspect`, and cloud icon themes.
 

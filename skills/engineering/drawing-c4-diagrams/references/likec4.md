@@ -11,6 +11,7 @@ Use this backend when the user wants the model as an **interactive site** (click
 - [Outer loop: preview and build](#outer-loop-preview-and-build)
 - [Embedding views](#embedding-views)
 - [Generated models](#generated-models)
+- [Zones and pinned layouts](#zones-and-pinned-layouts)
 - [Gotchas](#gotchas)
 
 ## Install and pin
@@ -135,9 +136,41 @@ Attributes: `view-id`, `browser` (click opens the full view browser), `dynamic-v
 
 When the model comes from structured data (a component vocabulary, a threat list, a service catalogue), generate the `.c4` file with a script and never hand-edit it. The script and its input are the source of truth; the generated file carries a `GENERATED` header. Run the grill on the input vocabulary (what each element is, which system owns it, where boundaries fall), because that is where the C4 decisions are made. Validate the generated file on every build.
 
+## Zones and pinned layouts
+
+When many views draw slices of one model, readers need the same structure on every page. Two LikeC4 features give it; both were checked on 1.62.0.
+
+**Zones as view groups.** A view can frame elements in named groups. Use the same groups, in the same order, on every view of a family, so a frame always tells the reader what kind of thing a box is:
+
+```text
+view checkoutRisk {
+  group 'Front door' {
+    color slate
+    include shop.web
+  }
+  group 'Data' {
+    color slate
+    include shop.db
+  }
+  exclude shop
+  autoLayout TopBottom
+}
+```
+
+An element's system is drawn as an implicit frame, and one frame cannot sit in two groups: the first group that includes one of its containers swallows the rest. When zones cut across systems, `exclude` the systems in those views and keep the system frames on the context and container views.
+
+**Pinned positions from generated snapshots.** Auto layout orders groups by each view's relationships, so group order varies from view to view, and no view rule pins it. LikeC4 manual layouts can: a snapshot is the laid-out view as JSON in `<model-dir>/.likec4/<view-id>.likec4.snap` (folder set by `manualLayouts.outDir`), and both `likec4 build` and `likec4 gen react` use it instead of auto layout. Snapshots can be written by a script:
+
+1. Delete existing snapshots, then `npx likec4 export json <model-dir> -o auto.json`: every view laid out, with node boxes (`x`, `y`, `width`, `height`, `labelBBox`), relationship `points` (a cubic Bezier chain: start point, then three points per segment) and `labelBBox`.
+2. Move each group and all its descendants to a fixed slot, and recompute `bounds`.
+3. Rewrite relationship `points` yourself. LikeC4 draws the stored points as given and does not re-route them when boxes move. Points inside a moved group can be shifted with it; relationships between groups need new routes. Routing long ones through the gaps between groups and a channel outside the grid keeps them off the boxes.
+4. Write each view to `<view-id>.likec4.snap`, keeping its `hash`.
+
+Treat the snapshots as build output: regenerate them on every build from a fresh export, and do not commit them, or the next export lays out from your own pinned layout.
+
 ## Gotchas
 
 - **Sequence layout and nesting.** A dynamic view that uses both a component and its own container warns "Sequence view does not support nested actors". Fold the component into its container for that view.
 - **Over-broad highlighting.** Tagging every element a concern touches tends to tag nearly everything, and a view where everything is red says nothing. Highlight where the concern primarily sits and leave the rest neutral.
-- **Single-file hosts.** The `--output-single-file` bundle contains raw U+FFFD and NUL characters inside JavaScript template literals. Hosts that reject them accept the escaped forms `�` and `\x00`, which mean the same thing there.
+- **Single-file hosts.** The `--output-single-file` bundle contains raw U+FFFD and NUL characters inside JavaScript template literals. Hosts that reject them accept the escaped forms `\uFFFD` and `\x00`, which mean the same thing there.
 - **Not verified here:** image export (`likec4 export png`), a lint like Structurizr's `inspect`, and cloud icon themes. For README or slide images, prefer the Structurizr backend.
