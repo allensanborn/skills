@@ -1,5 +1,11 @@
 # allensanborn-skills
 
+## 0.4.0
+
+### Minor Changes
+
+- [#54](https://github.com/allensanborn/skills/pull/54) [`c001c18`](https://github.com/allensanborn/skills/commit/c001c181105c6cac2b3e312c5b0cd9116c48b6a8) Thanks [@allensanborn](https://github.com/allensanborn)! - drawing-c4-diagrams: add LikeC4 as a second renderer backend for interactive, publishable sites (click-through drill-down, step-through dynamic views, static builds for GitHub Pages). The grill, render-and-look and the never-hand-draw rule are unchanged; Structurizr stays the default for images. See ADR 0004.
+
 ## 0.3.0
 
 ### Minor Changes
